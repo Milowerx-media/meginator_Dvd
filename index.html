@@ -411,7 +411,7 @@ $('#sheet').addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
   if(f.id==='pickForm'){const q=$('#pickQ').value.trim();if(q)findAndPick(q,$('#panel').dataset.upc||'')}
   if(f.id==='manualCode'){const c=$('#codeIn').value.replace(/\D/g,'');if(c.length>=8){stopScanner();lookupUPC(c)}}
-  if(f.id==='keyForm'){set(LSK,$('#keyIn').value.trim());$('#setNote').textContent='Saved.';status('')}
+  if(f.id==='keyForm'){const k=$('#keyIn').value.trim();if(!k){$('#setNote').textContent='Paste the key first.';return}set(LSK,k);$('#setNote').textContent='Saved! You are all set.';status('All set. Add your first DVD!');setTimeout(closeSheet,900)}
 });
 $('#sheet').addEventListener('change',e=>{
   const t=e.target;
@@ -428,7 +428,19 @@ $('#sheet').addEventListener('change',e=>{
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('open'))closeSheet()});
 
 load();render();
-if(!get(LSK))status('One-time setup: open Settings and paste a free TMDB key so the app can look movies up.');
+if(!get(LSK)){status('One-time setup: open Settings and paste a free TMDB key so the app can look movies up.');openWelcome()}
+function openWelcome(){
+  $('#panel').innerHTML=`<div class="small"><button class="close" data-x>Later</button><h2>Welcome to the Emporium</h2>
+  <p>One quick setup step and you're ready to start scanning. The app gets posters, cast and movie details from TMDB, a free movie database, and it needs a free key to do that.</p>
+  <ol style="padding-left:20px;display:grid;gap:8px;margin:14px 0">
+   <li>Make a free account at <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>.</li>
+   <li>Go to <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Settings → API</a> and request a key (choose "Personal" use).</li>
+   <li>Copy the <b>API Key</b> and paste it here.</li>
+  </ol>
+  <form class="searchrow" id="keyForm"><input class="field" id="keyIn" type="password" autocomplete="off" placeholder="Paste your TMDB key" aria-label="TMDB key"><button class="b1">Save</button></form>
+  <p class="note" id="setNote">You only do this once on each phone or computer. You can change it later in Settings &amp; backup.</p></div>`;
+  openSheet();
+}
 }
 </script>
 </body>
