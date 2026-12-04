@@ -27,6 +27,17 @@ a{color:inherit}
 .top>*{position:relative;z-index:1}
 .top h1{font-size:clamp(36px,7vw,52px)}
 .top p{margin:6px 0 0;color:#d6e2dc;max-width:52ch}
+.marquee{position:absolute!important;inset:0;z-index:0!important}
+.marquee img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s ease;transform:scale(1.04)}
+.marquee img.on{opacity:1;animation:drift 12s linear forwards}
+@keyframes drift{to{transform:scale(1.12)}}
+.top.lit{min-height:clamp(240px,38vw,400px);display:flex;flex-direction:column;justify-content:flex-end}
+.top.lit::before,.top.lit::after{display:none}
+.top.lit .marquee::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#16231fee 15%,#16231f88 55%,#16231f33)}
+.nowshowing{position:absolute!important;top:14px;right:max(5vw,16px);background:#f6f1eaee;color:var(--forest);min-height:36px;font-size:14px;max-width:min(60vw,340px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gal{flex:none;width:92px;padding:0;border-radius:8px;overflow:hidden;background:var(--soft);min-height:0;border:3px solid transparent;scroll-snap-align:start}
+.gal img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover}
+.gal.on{border-color:var(--mustard)}
 .toprow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
 .count{background:#f6f1ea;color:var(--forest);border-radius:999px;padding:4px 14px;font-weight:700}
 .ghost{background:transparent;color:#f6f1ea;border:2px solid #f6f1ea66;min-height:36px;padding:0 14px;font-size:14px}
@@ -116,13 +127,16 @@ footer{color:var(--mute);font-size:13px}
 </head>
 <body>
 
-<header class="band top">
+<header class="band top" id="top">
+  <div class="marquee" id="marquee" aria-hidden="true"></div>
   <h1>Meginator's DVD Emporium</h1>
   <p>Scan a barcode, snap a cover or type a title, and the movie lands on the shelf with its poster, cast and trivia.</p>
   <div class="toprow">
     <span class="count" id="count">Loading…</span>
+    <button class="ghost" id="bSurprise" hidden>Surprise me</button>
     <button class="ghost" id="bSettings">Settings &amp; backup</button>
   </div>
+  <button class="nowshowing" id="nowShowing" hidden></button>
 </header>
 
 <section class="band add" aria-label="Add a DVD">
@@ -186,13 +200,28 @@ async function searchMovies(q){
   return r.results||[];
 }
 async function details(id){
-  const d=await tmdb('/movie/'+id,{append_to_response:'credits,release_dates'});
+  const d=await tmdb('/movie/'+id,{append_to_response:'credits,release_dates,images',include_image_language:'en,null'});
+  const art=artFrom(d.images);
   const us=(d.release_dates?.results||[]).find(x=>x.iso_3166_1==='US');
   const cert=(us?.release_dates||[]).map(x=>x.certification).find(Boolean)||'';
   const dir=(d.credits?.crew||[]).filter(c=>c.job==='Director').map(c=>c.name);
   return{id:String(d.id),title:d.title,year:(d.release_date||'').slice(0,4),runtime:d.runtime||0,genres:(d.genres||[]).map(g=>g.name),
     overview:d.overview||'',tagline:d.tagline||'',poster:d.poster_path||'',backdrop:d.backdrop_path||'',rating:d.vote_average?Math.round(d.vote_average*10)/10:'',
-    imdb:d.imdb_id||'',cert,director:dir.join(', '),cast:(d.credits?.cast||[]).slice(0,10).map(c=>({name:c.name,character:c.character||'',profile:c.profile_path||''}))};
+    imdb:d.imdb_id||'',cert,director:dir.join(', '),cast:(d.credits?.cast||[]).slice(0,10).map(c=>({name:c.name,character:c.character||'',profile:c.profile_path||''})),
+    alts:art.alts,backs:art.backs,artAt:Date.now()};
+}
+/* alternate posters and backdrops, community-uploaded on TMDB */
+function artFrom(im){
+  const top=(a,n)=>(a||[]).slice().sort((x,y)=>(y.vote_count-x.vote_count)||(y.vote_average-x.vote_average)).map(x=>x.file_path).filter(p=>/^\/[\w.-]+$/.test(p||'')).slice(0,n);
+  return{alts:top(im?.posters,16),backs:top(im?.backdrops,8)};
+}
+async function refreshArt(){
+  if(!get(LSK))return;
+  const stale=items.filter(d=>!d.artAt||Date.now()-d.artAt>14*864e5).slice(0,25);
+  for(const d of stale){
+    try{const im=await tmdb('/movie/'+d.id+'/images',{include_image_language:'en,null'});const a=artFrom(im);d.alts=a.alts;d.backs=a.backs;d.artAt=Date.now();save()}catch(e){break}
+  }
+  if(stale.length){render();startMarquee()}
 }
 
 /* ---------- Wikipedia trivia ---------- */
@@ -241,7 +270,7 @@ async function addMovie(tmdbId,upc){
     const m=await details(tmdbId);
     let tv={facts:[],wiki:''};try{status('Digging up trivia…');tv=await trivia(m)}catch(e){}
     const d=Object.assign(m,{trivia:tv.facts,wiki:tv.wiki,upc:upc||'',addedAt:Date.now(),watched:false,fav:false,notes:''});
-    items.push(d);save();render();closeSheet();status(`Added ${d.title}${d.year?' ('+d.year+')':''}.`);openDetail(d.id);
+    items.push(d);save();render();startMarquee();closeSheet();status(`Added ${d.title}${d.year?' ('+d.year+')':''}.`);openDetail(d.id);
   }catch(e){status(e.message||'Could not add that movie.',true)}
 }
 async function findAndPick(query,upc,heading){
@@ -311,8 +340,15 @@ async function readCover(file){
 }
 
 /* ---------- render ---------- */
+/* a fresh poster for every movie each time the app opens, unless one is pinned */
+const shuffled={};
+function posterOf(d){
+  if(d.pinned)return d.pinned;
+  if(!(d.id in shuffled)){const a=[d.poster,...(d.alts||[])].filter(Boolean);shuffled[d.id]=a[Math.floor(Math.random()*a.length)]||''}
+  return shuffled[d.id];
+}
 function coverHTML(d,size,badge){
-  const src=img(d.poster,size||'w342');
+  const src=img(posterOf(d),size||'w342');
   return `<div class="cover">${src?`<img alt="" loading="lazy" src="${esc(src)}">`:`<div class="ph">${esc(d.title)}</div>`}${badge&&d.fav?'<span class="badge">Fave</span>':''}</div>`;
 }
 function render(){
@@ -338,7 +374,10 @@ function openDetail(id){
   const d=items.find(x=>x.id===id);if(!d)return;openId=id;
   const imdb=/^tt\d{6,9}$/.test(d.imdb||'')?`https://www.imdb.com/title/${d.imdb}/`:`https://www.imdb.com/find/?q=${encodeURIComponent(d.title+' '+(d.year||''))}`;
   const meta=[d.year,d.cert,hm(d.runtime),d.rating?('TMDB '+d.rating+'/10'):'',...(d.genres||[])].filter(Boolean);
-  const bd=img(d.backdrop,'w1280');
+  const bks=[d.backdrop,...(d.backs||[])].filter(Boolean);
+  const bd=img(bks[Math.floor(Math.random()*bks.length)],'w1280');
+  const gal=[...new Set([d.poster,...(d.alts||[])].filter(Boolean))];
+  const cur=posterOf(d);
   $('#panel').innerHTML=`<button class="close" data-x>Close</button>
   <div class="hero" style="${bd?`background-image:url('${esc(bd)}')`:''}"><div class="hgrid">${coverHTML(d,'w342')}<div>
    <h2>${esc(d.title)}</h2>${d.tagline?`<p class="tag">${esc(d.tagline)}</p>`:''}
@@ -346,6 +385,9 @@ function openDetail(id){
    ${d.director?`<p><b>Directed by</b> ${esc(d.director)}</p>`:''}
    ${d.overview?`<p>${esc(d.overview)}</p>`:''}</div></div></div>
   <div class="pbody">
+   ${gal.length>1?`<div><h3>Poster gallery</h3><p class="note" style="margin:0 0 8px">${d.pinned?'This poster is pinned to the shelf.':'The shelf shows a different one of these each time you open the app. Tap one to pin it.'}</p>
+   <div class="castrow">${gal.map(p=>`<button class="gal${p===cur?' on':''}" data-poster="${esc(p)}" aria-label="Use this poster"><img alt="" loading="lazy" src="${esc(img(p,'w154'))}"></button>`).join('')}</div>
+   ${d.pinned?'<button class="b3" id="tShuffle" style="min-height:36px;margin-top:8px">Let it shuffle again</button>':''}</div>`:''}
    ${(d.cast||[]).length?`<div><h3>Cast</h3><div class="castrow">${d.cast.map(c=>`<div class="person"><div class="face" style="${img(c.profile,'w185')?`background-image:url('${esc(img(c.profile,'w185'))}')`:''}"></div><b>${esc(c.name)}</b><span>${esc(c.character)}</span></div>`).join('')}</div></div>`:''}
    <div><h3>Trivia</h3>${(d.trivia||[]).length?`<ul class="trivia">${d.trivia.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="note">No trivia found for this one yet.</p>'}
    <p class="note">${d.wiki&&d.wiki.startsWith('https://')?`From <a href="${esc(d.wiki)}" target="_blank" rel="noopener">Wikipedia</a>. `:''}<button class="b3" id="tTriv" style="min-height:36px;margin-top:6px">Refresh trivia</button></p></div>
@@ -399,11 +441,14 @@ $('#sheet').addEventListener('click',async e=>{
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dvd-emporium-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return;
   }
   const d=items.find(x=>x.id===openId);if(!d)return;
+  const gp=t.closest('[data-poster]');
+  if(gp){d.pinned=gp.dataset.poster;shuffled[d.id]=d.pinned;save();render();openDetail(d.id);return}
+  if(t.id==='tShuffle'){delete d.pinned;delete shuffled[d.id];save();render();openDetail(d.id);return}
   if(t.id==='tWatch'){d.watched=!d.watched;save();render();openDetail(d.id)}
   if(t.id==='tFav'){d.fav=!d.fav;save();render();openDetail(d.id)}
   if(t.id==='tTriv'){t.textContent='Looking…';try{const tv=await trivia(d);d.trivia=tv.facts;d.wiki=tv.wiki;save()}catch(err){}openDetail(d.id)}
   if(t.id==='tDel'){
-    if(t.dataset.sure){items=items.filter(x=>x.id!==d.id);save();render();closeSheet();status(`Removed ${d.title}.`)}
+    if(t.dataset.sure){items=items.filter(x=>x.id!==d.id);save();render();startMarquee();closeSheet();status(`Removed ${d.title}.`)}
     else{t.dataset.sure='1';t.textContent='Tap again to remove'}
   }
 });
@@ -411,7 +456,7 @@ $('#sheet').addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
   if(f.id==='pickForm'){const q=$('#pickQ').value.trim();if(q)findAndPick(q,$('#panel').dataset.upc||'')}
   if(f.id==='manualCode'){const c=$('#codeIn').value.replace(/\D/g,'');if(c.length>=8){stopScanner();lookupUPC(c)}}
-  if(f.id==='keyForm'){const k=$('#keyIn').value.trim();if(!k){$('#setNote').textContent='Paste the key first.';return}set(LSK,k);$('#setNote').textContent='Saved! You are all set.';status('All set. Add your first DVD!');setTimeout(closeSheet,900)}
+  if(f.id==='keyForm'){const k=$('#keyIn').value.trim();if(!k){$('#setNote').textContent='Paste the key first.';return}set(LSK,k);$('#setNote').textContent='Saved! You are all set.';status(items.length?'All set.':'All set. Add your first DVD!');refreshArt();setTimeout(closeSheet,900)}
 });
 $('#sheet').addEventListener('change',e=>{
   const t=e.target;
@@ -421,13 +466,37 @@ $('#sheet').addEventListener('change',e=>{
     t.files[0].text().then(txt=>{
       const j=JSON.parse(txt);const inc=Array.isArray(j)?j:j.items;if(!Array.isArray(inc))throw 0;
       let n=0;for(const it of inc){if(it&&it.id&&it.title&&!items.some(x=>x.id===String(it.id))){it.id=String(it.id);items.push(it);n++}}
-      save();render();$('#setNote').textContent=`Imported ${n} new movie${n===1?'':'s'}.`;
+      save();render();refreshArt();startMarquee();$('#setNote').textContent=`Imported ${n} new movie${n===1?'':'s'}.`;
     }).catch(()=>{$('#setNote').textContent='That file is not a DVD Emporium backup.'});
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('open'))closeSheet()});
 
-load();render();
+/* rotating backdrops behind the title */
+let mqTimer=null,mqList=[],mqI=0;
+function startMarquee(){
+  clearInterval(mqTimer);
+  const pool=[];items.forEach(d=>[d.backdrop,...(d.backs||[]).slice(0,3)].filter(Boolean).forEach(p=>pool.push({p,id:d.id,title:d.title})));
+  $('#bSurprise').hidden=!items.length;
+  if(!pool.length){$('#top').classList.remove('lit');$('#marquee').innerHTML='';$('#nowShowing').hidden=true;return}
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+  mqList=pool.slice(0,12);mqI=0;
+  $('#marquee').innerHTML=mqList.map(x=>`<img alt="" src="${esc(img(x.p,'w1280'))}">`).join('');
+  $('#top').classList.add('lit');
+  const show=()=>{
+    const im=$('#marquee').children;[...im].forEach((e,k)=>e.classList.toggle('on',k===mqI));
+    const ns=$('#nowShowing');ns.hidden=false;ns.textContent='Now showing: '+mqList[mqI].title;ns.dataset.id=mqList[mqI].id;
+  };
+  show();
+  if(mqList.length>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)mqTimer=setInterval(()=>{mqI=(mqI+1)%mqList.length;show()},9000);
+}
+$('#nowShowing').addEventListener('click',e=>openDetail(e.currentTarget.dataset.id));
+$('#bSurprise').addEventListener('click',()=>{
+  const pool=items.filter(d=>!d.watched);const from=pool.length?pool:items;
+  const d=from[Math.floor(Math.random()*from.length)];if(d){status(pool.length?'Tonight\'s pick, something you haven\'t watched yet:':'Tonight\'s pick:');openDetail(d.id)}
+});
+
+load();render();startMarquee();refreshArt();
 if(!get(LSK)){status('One-time setup: open Settings and paste a free TMDB key so the app can look movies up.');openWelcome()}
 function openWelcome(){
   $('#panel').innerHTML=`<div class="small"><button class="close" data-x>Later</button><h2>Welcome to the Emporium</h2>
