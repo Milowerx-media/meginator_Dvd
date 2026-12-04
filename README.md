@@ -1,0 +1,41 @@
+# Meginator's DVD Emporium
+
+A browser app for cataloging a DVD collection. Scan a barcode, snap a photo of the cover, or type a title, and the movie lands on the shelf with its poster, cast, details and trivia.
+
+Live at: https://milowerx-media.github.io/meginator_Dvd/
+
+## Features
+
+- **Add movies three ways:** live barcode scanning with the phone camera (or a barcode photo, or typing the numbers), reading the title off a cover photo, or typing a title.
+- **Real posters and photos** from TMDB, with backdrops and cast headshots.
+- **Fresh every visit:** each movie shows a different alternate poster each time the app opens, and the header rotates through big stills from the collection.
+- **Poster gallery:** browse every poster for a movie and pin a favorite.
+- **Trivia** pulled from the movie's Wikipedia article (production, casting, filming, box office).
+- **Open on IMDb** link for every movie.
+- Search, genre filter, sorting, favorites, watched/unwatched, notes and a "Surprise me" random pick.
+- **Backup:** export and import the collection as a JSON file.
+
+## Setup
+
+1. Turn on GitHub Pages: **Settings → Pages → Deploy from a branch → main → / (root)**.
+2. The first time the app opens, it asks for a free TMDB key:
+   - Make a free account at https://www.themoviedb.org/signup
+   - Go to https://www.themoviedb.org/settings/api and request a key (choose "Personal" use)
+   - Paste the **API Key** into the welcome screen
+
+The key is saved in that browser only, so it's a one-time step per phone or computer.
+
+## Good to know
+
+- The collection is saved in the browser. Use **Settings & backup → Export backup** now and then, and **Import backup** to move it to another device.
+- Barcode lookups use the free UPCitemdb service, which has a daily limit and doesn't know every DVD. If a barcode isn't found, type the title instead.
+- Cover reading works best on clear title text. You always pick the right movie from a list of matches.
+
+## Files
+
+- `index.html`: the whole app
+- `.nojekyll`: tells GitHub Pages to serve the files as-is
+
+## Credits
+
+Movie details, posters and photos from [TMDB](https://www.themoviedb.org/). This product uses the TMDB API but is not endorsed or certified by TMDB. Trivia from [Wikipedia](https://en.wikipedia.org/) (CC BY-SA). Barcode lookups by [UPCitemdb](https://www.upcitemdb.com/). Barcode scanning by [ZXing](https://github.com/zxing-js/library), cover reading by [Tesseract.js](https://github.com/naptha/tesseract.js).
