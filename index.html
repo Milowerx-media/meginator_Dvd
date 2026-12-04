@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meginator's DVD Emporium</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f4f0,#171c1a);--ink:light-dark(#1f2a26,#eeeae3);--card:light-dark(#ffffff,#222a27);--clay:#c9705f;--sage:#5f8a76;--mustard:#d9a441;--forest:#1f3b34;--blush:#ecc3b5;--mute:light-dark(#66706b,#a9b2ad);--line:light-dark(#e4e0d8,#33403b);--soft:light-dark(#f0ece5,#2b3430)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'DM Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'DM Serif Display',Georgia,serif;font-weight:400;line-height:1.08;text-wrap:balance;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border:0;border-radius:999px;padding:0 18px;font-weight:700}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--mustard);outline-offset:2px}
+.band{padding:clamp(18px,4vw,44px) max(5vw,16px)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* header */
+.top{background:var(--forest);color:#f6f1ea;position:relative;overflow:hidden}
+.top::before,.top::after{content:"";position:absolute;border-radius:50%}
+.top::before{right:-40px;top:-70px;width:240px;height:240px;background:var(--blush)}
+.top::after{right:130px;bottom:-90px;width:170px;height:170px;background:var(--mustard)}
+.top>*{position:relative;z-index:1}
+.top h1{font-size:clamp(36px,7vw,52px)}
+.top p{margin:6px 0 0;color:#d6e2dc;max-width:52ch}
+.toprow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+.count{background:#f6f1ea;color:var(--forest);border-radius:999px;padding:4px 14px;font-weight:700}
+.ghost{background:transparent;color:#f6f1ea;border:2px solid #f6f1ea66;min-height:36px;padding:0 14px;font-size:14px}
+@media(max-width:600px){.top::before{opacity:.3}.top::after{display:none}}
+
+/* add */
+.add{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-bottom:0}
+.add>button,.add form{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;border-radius:18px;padding:14px 16px;color:#fff;text-align:left;min-height:88px;box-shadow:0 2px 0 #0000001a;transition:transform .15s}
+.add>button:hover{transform:translateY(-2px)}
+.add small{font-weight:400;opacity:.92}
+.a1{background:var(--clay)}.a2{background:var(--sage)}.a3{background:var(--mustard);color:#1f2a26!important;font-weight:700}
+.a3 div{display:flex;gap:6px;width:100%;margin-top:6px}
+.a3 input{flex:1;border:0;border-radius:10px;padding:8px 10px;color:#1f2a26;background:#fffdf8}
+.a3 button{background:var(--forest);color:#fff;min-height:40px}
+.status{margin:14px 0 0;min-height:24px;font-weight:500;color:var(--mute)}
+.status.err{color:var(--clay)}
+@media(max-width:760px){.add{grid-template-columns:minmax(0,1fr)}}
+
+/* tools */
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-bottom:6px}
+.tools input,.tools select{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 16px;min-height:44px}
+.tools input{flex:1 1 220px}
+.chip{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.chip[aria-pressed=true]{background:var(--forest);border-color:var(--forest);color:#fff}
+
+/* shelf */
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px 18px;padding-top:12px}
+.case{background:none;padding:0;border-radius:6px;text-align:left;color:var(--ink);min-height:0;font-weight:400}
+.cover{aspect-ratio:2/3;border-radius:6px;overflow:hidden;position:relative;background:var(--soft);box-shadow:0 8px 16px #1f2a2633;transition:transform .25s}
+.case:hover .cover{transform:translateY(-4px)}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cover .ph{position:absolute;inset:0;display:flex;align-items:flex-end;padding:12px;color:#f6f1ea;background:linear-gradient(160deg,var(--sage),var(--forest));font-family:'DM Serif Display',serif;font-size:19px;line-height:1.1}
+.badge{position:absolute;top:8px;right:8px;background:#f6f1ea;color:var(--forest);border-radius:999px;padding:2px 8px;font-size:13px;font-weight:700}
+.case h3{font-family:'DM Sans',sans-serif;font-weight:700;font-size:16px;margin:10px 0 0;line-height:1.25}
+.case span{font-size:14px;color:var(--mute)}
+.empty{grid-column:1/-1;text-align:center;padding:40px 16px;border:2px dashed var(--line);border-radius:20px;color:var(--mute)}
+.empty h2{color:var(--forest);font-size:30px;margin-bottom:8px}
+:root[data-dark] .empty h2{color:var(--blush)}
+
+/* sheets */
+.sheet{position:fixed;inset:0;background:#10161499;display:none;align-items:flex-start;justify-content:center;padding:max(3vh,12px) 12px;overflow-y:auto;z-index:10}
+.sheet.open{display:flex}
+.panel{background:var(--card);color:var(--ink);border-radius:22px;max-width:880px;width:100%;overflow:hidden;box-shadow:0 20px 60px #0006;position:relative}
+.close{position:absolute;top:12px;right:12px;z-index:3;background:#f6f1ea;color:var(--forest)}
+.hero{position:relative;color:#f6f1ea;background:var(--forest) center/cover no-repeat}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#1f3b34f2 30%,#1f3b34aa)}
+.hgrid{position:relative;display:grid;grid-template-columns:190px minmax(0,1fr);gap:22px;padding:56px 22px 22px}
+.hgrid h2{font-size:clamp(28px,5vw,42px)}
+.tag{font-style:italic;color:#e5d6c7;margin:6px 0 0}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.meta span{background:#ffffff22;border-radius:999px;padding:3px 12px;font-size:14px;white-space:nowrap}
+.pbody{padding:22px;display:grid;gap:22px}
+.pbody h3{color:var(--clay);font-size:24px;margin-bottom:8px}
+.castrow{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.person{flex:none;width:96px;scroll-snap-align:start;font-size:13px;line-height:1.3}
+.person .face{width:96px;height:120px;border-radius:10px;background:var(--soft) center/cover;margin-bottom:6px}
+.person b{display:block;font-size:14px}
+.person span{color:var(--mute)}
+.trivia{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.trivia li{background:var(--soft);border-left:5px solid var(--mustard);border-radius:10px;padding:10px 14px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.b1{background:var(--sage);color:#fff}.b2{background:var(--mustard);color:#1f2a26}.b3{background:transparent;color:var(--clay);border:2px solid var(--clay)}
+.imdb{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;background:#f5c518;color:#000;font-weight:700;text-decoration:none}
+.note{font-size:13px;color:var(--mute)}
+textarea,.field{width:100%;border:2px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);padding:10px}
+textarea{min-height:70px}
+@media(max-width:600px){.hgrid{grid-template-columns:minmax(0,1fr)}.hgrid .cover{max-width:160px}}
+
+/* picker + scanner + settings */
+.small{max-width:560px;padding:22px}
+.small h2{font-size:28px;margin:0 60px 12px 0}
+.results{display:grid;gap:10px;margin-top:14px}
+.res{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;background:var(--soft);color:var(--ink);border-radius:14px;padding:8px;text-align:left;font-weight:400;min-height:0}
+.res .cover{box-shadow:none;border-radius:4px}
+.res b{display:block}
+.res span{font-size:14px;color:var(--mute)}
+.searchrow{display:flex;gap:8px}
+.searchrow .field{flex:1}
+video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:cover}
+.scanbox{position:relative}
+.scanbox::after{content:"";position:absolute;left:12%;right:12%;top:40%;height:20%;border:3px solid var(--mustard);border-radius:10px}
+.alt{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px}
+.alt label{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:2px solid var(--line);font-weight:700;cursor:pointer}
+.alt input{position:absolute;width:1px;height:1px;opacity:0}
+footer{color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+
+<header class="band top">
+  <h1>Meginator's DVD Emporium</h1>
+  <p>Scan a barcode, snap a cover or type a title, and the movie lands on the shelf with its poster, cast and trivia.</p>
+  <div class="toprow">
+    <span class="count" id="count">Loading…</span>
+    <button class="ghost" id="bSettings">Settings &amp; backup</button>
+  </div>
+</header>
+
+<section class="band add" aria-label="Add a DVD">
+  <button class="a1" id="bScan">Scan the barcode<small>Point the camera at the back of the case</small></button>
+  <button class="a2" id="bCover">Photo of the cover<small>Reads the title off the front</small></button>
+  <form class="a3" id="typedForm"><span>Type a title</span><div><input id="typed" placeholder="e.g. Spirited Away" autocomplete="off" aria-label="Movie title"><button>Find</button></div></form>
+  <input type="file" id="fCover" accept="image/*" capture="environment" hidden>
+</section>
+<div class="band" style="padding-block:0"><p class="status" id="status" role="status"></p></div>
+
+<section class="band tools" aria-label="Find on the shelf">
+  <input id="q" type="search" placeholder="Search titles, actors, directors">
+  <select id="genre" aria-label="Genre"><option value="">All genres</option></select>
+  <select id="sort" aria-label="Sort"><option value="added">Newest first</option><option value="title">A to Z</option><option value="year">By year</option><option value="rating">Top rated</option></select>
+  <button class="chip" id="favOnly" aria-pressed="false">Favorites</button>
+  <button class="chip" id="unwatched" aria-pressed="false">Not watched yet</button>
+</section>
+
+<section class="band shelf" id="shelf" aria-label="Collection"></section>
+
+<footer class="band">
+  Movie details, posters and photos from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. Trivia is drawn from <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA). Barcode lookups by UPCitemdb. Your collection is saved in this browser.
+</footer>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="panel" id="panel"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IMG='https://image.tmdb.org/t/p/';
+const img=(p,size)=>p&&/^\/[\w.-]+$/.test(p)?IMG+size+p:'';
+const LS='dvdshelf.v1',LSK='dvdshelf.tmdbkey';
+let items=[],openId=null,reader=null;
+const st={q:'',genre:'',sort:'added',fav:false,unw:false};
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+
+function status(msg,err){const s=$('#status');s.textContent=msg||'';s.classList.toggle('err',!!err)}
+function load(){try{items=JSON.parse(get(LS)||'[]')}catch(e){items=[]}}
+function save(){set(LS,JSON.stringify(items))}
+
+/* ---------- TMDB ---------- */
+async function tmdb(path,params={}){
+  const key=(get(LSK)||'').trim();
+  if(!key){openSettings('Add your free TMDB key first, then try again.');throw new Error('No TMDB key yet.')}
+  const u=new URL('https://api.themoviedb.org/3'+path);
+  for(const[k,v]of Object.entries(params))if(v!==''&&v!=null)u.searchParams.set(k,v);
+  const h={accept:'application/json'};
+  if(key.startsWith('eyJ'))h.Authorization='Bearer '+key;else u.searchParams.set('api_key',key);
+  const r=await fetch(u,{headers:h});
+  if(r.status===401){openSettings('That TMDB key was not accepted. Check it and try again.');throw new Error('TMDB key not accepted.')}
+  if(!r.ok)throw new Error('TMDB lookup failed ('+r.status+').');
+  return r.json();
+}
+async function searchMovies(q){
+  let year='';const m=q.match(/\((\d{4})\)|\b(19\d{2}|20\d{2})\s*$/);
+  if(m){year=m[1]||m[2];q=q.replace(m[0],'').trim()}
+  const r=await tmdb('/search/movie',{query:q,year,include_adult:'false'});
+  return r.results||[];
+}
+async function details(id){
+  const d=await tmdb('/movie/'+id,{append_to_response:'credits,release_dates'});
+  const us=(d.release_dates?.results||[]).find(x=>x.iso_3166_1==='US');
+  const cert=(us?.release_dates||[]).map(x=>x.certification).find(Boolean)||'';
+  const dir=(d.credits?.crew||[]).filter(c=>c.job==='Director').map(c=>c.name);
+  return{id:String(d.id),title:d.title,year:(d.release_date||'').slice(0,4),runtime:d.runtime||0,genres:(d.genres||[]).map(g=>g.name),
+    overview:d.overview||'',tagline:d.tagline||'',poster:d.poster_path||'',backdrop:d.backdrop_path||'',rating:d.vote_average?Math.round(d.vote_average*10)/10:'',
+    imdb:d.imdb_id||'',cert,director:dir.join(', '),cast:(d.credits?.cast||[]).slice(0,10).map(c=>({name:c.name,character:c.character||'',profile:c.profile_path||''}))};
+}
+
+/* ---------- Wikipedia trivia ---------- */
+async function wikiTitle(m){
+  if(m.imdb){
+    try{
+      const q=`SELECT ?a WHERE{?i wdt:P345 "${m.imdb.replace(/[^\w]/g,'')}". ?a schema:about ?i; schema:isPartOf <https://en.wikipedia.org/>.}`;
+      const r=await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q));
+      const j=await r.json();const a=j.results?.bindings?.[0]?.a?.value;
+      if(a)return decodeURIComponent(a.split('/wiki/')[1]).replace(/_/g,' ');
+    }catch(e){}
+  }
+  const r=await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch='+encodeURIComponent(m.title+' '+m.year+' film'));
+  const j=await r.json();return j.query?.search?.[0]?.title||'';
+}
+async function trivia(m){
+  const t=await wikiTitle(m);if(!t)return{facts:[],wiki:''};
+  const r=await fetch('https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&format=json&origin=*&titles='+encodeURIComponent(t));
+  const j=await r.json();const page=Object.values(j.query?.pages||{})[0];const text=page?.extract||'';
+  const parts=text.split(/\n={2,4}\s*(.+?)\s*={2,4}\n/);
+  const want=/production|development|writing|pre-production|casting|filming|principal photography|music|soundtrack|visual effects|design|costume|box office|release|legacy|influence|accolades/i;
+  const skip=/plot|synopsis|cast$|references|external|notes|see also|further reading|bibliography/i;
+  const hook=/originally|inspired|improvis|actually|real-life|first|only|record|budget|million|cameo|turned down|declined|almost|initially|reportedly|based on|shot in|filmed|rewrote|auditioned|nominated|won |oscar|academy award|years|days/i;
+  let pool=[];
+  for(let i=1;i<parts.length;i+=2){
+    const head=parts[i],body=parts[i+1]||'';
+    if(skip.test(head)||!want.test(head))continue;
+    body.split(/(?<=[.!?])\s+(?=[A-Z"“])/).forEach(s=>{
+      s=s.replace(/\s+/g,' ').trim();
+      if(s.length<60||s.length>260||/^(It|This|He|She|They|These|Those|His|Her|Their|However|In addition|Also)\b/.test(s))return;
+      let sc=0;if(/\d/.test(s))sc+=2;if(hook.test(s))sc+=2;if(s.includes(m.title))sc+=1;
+      pool.push({s,sc,head});
+    });
+  }
+  pool.sort((a,b)=>b.sc-a.sc);
+  const out=[],used={};
+  for(const p of pool){if(out.length>=6)break;if((used[p.head]||0)>=2)continue;used[p.head]=(used[p.head]||0)+1;out.push(p.s)}
+  return{facts:out,wiki:'https://en.wikipedia.org/wiki/'+encodeURIComponent(t.replace(/ /g,'_'))};
+}
+
+/* ---------- adding ---------- */
+async function addMovie(tmdbId,upc){
+  if(items.some(x=>x.id===String(tmdbId))){closeSheet();status('That one is already on the shelf.');openDetail(String(tmdbId));return}
+  status('Getting the details…');
+  try{
+    const m=await details(tmdbId);
+    let tv={facts:[],wiki:''};try{status('Digging up trivia…');tv=await trivia(m)}catch(e){}
+    const d=Object.assign(m,{trivia:tv.facts,wiki:tv.wiki,upc:upc||'',addedAt:Date.now(),watched:false,fav:false,notes:''});
+    items.push(d);save();render();closeSheet();status(`Added ${d.title}${d.year?' ('+d.year+')':''}.`);openDetail(d.id);
+  }catch(e){status(e.message||'Could not add that movie.',true)}
+}
+async function findAndPick(query,upc,heading){
+  status('Searching…');
+  try{const res=await searchMovies(query);status('');showPicker(query,res,upc,heading)}
+  catch(e){status(e.message||'Search failed.',true)}
+}
+function showPicker(query,res,upc,heading){
+  $('#panel').innerHTML=`<div class="small"><button class="close" data-x>Close</button>
+  <h2>${esc(heading||'Which one is it?')}</h2>
+  <form class="searchrow" id="pickForm"><input class="field" id="pickQ" value="${esc(query)}" aria-label="Search"><button class="b1">Search</button></form>
+  <div class="results">${res.length?res.slice(0,10).map(r=>`<button class="res" data-pick="${esc(r.id)}"><div class="cover">${img(r.poster_path,'w92')?`<img alt="" src="${esc(img(r.poster_path,'w92'))}">`:'<div class="ph"></div>'}</div><div><b>${esc(r.title)}</b><span>${esc((r.release_date||'').slice(0,4)||'Year unknown')}${r.original_title&&r.original_title!==r.title?' · '+esc(r.original_title):''}</span></div></button>`).join(''):'<p class="note">No matches. Try a shorter title, or add the year like "Heat 1995".</p>'}</div></div>`;
+  $('#panel').dataset.upc=upc||'';
+  openSheet();
+}
+
+/* barcode */
+const cleanUPC=t=>t.replace(/\[.*?\]|\(.*?\)/g,' ').replace(/\b(dvd|blu-?ray|4k|uhd|ultra hd|widescreen|full ?screen|special|collector'?s|edition|anniversary|disc|discs|digital|copy|region \d|ntsc|movie|film|new|sealed|\d+-disc)\b/gi,' ').replace(/[:,\-–|/]+\s*$/,'').replace(/\s+/g,' ').trim();
+async function lookupUPC(code){
+  status('Looking up barcode '+code+'…');
+  let title='';
+  try{
+    const r=await fetch('https://api.upcitemdb.com/prod/trial/lookup?upc='+encodeURIComponent(code));
+    if(r.status===429)throw new Error('limit');
+    const j=await r.json();title=j.items?.[0]?.title||'';
+  }catch(e){}
+  if(!title){status('That barcode is not in the free barcode database (or today\'s lookups ran out). Type the title instead.',true);showPicker('',[],code,'Barcode not found, type the title');return}
+  findAndPick(cleanUPC(title)||title,code,'Found: '+title.slice(0,80));
+}
+function openScanner(){
+  $('#panel').innerHTML=`<div class="small"><button class="close" data-x>Close</button><h2>Scan the barcode</h2>
+  <div class="scanbox"><video id="vid" playsinline muted></video></div>
+  <p class="note" id="scanNote">Hold the barcode inside the box, nice and steady.</p>
+  <div class="alt"><label>Use a photo instead<input type="file" id="fCode" accept="image/*"></label>
+  <form class="searchrow" id="manualCode" style="flex:1 1 220px"><input class="field" id="codeIn" inputmode="numeric" placeholder="Or type the numbers" aria-label="Barcode numbers"><button class="b1">Go</button></form></div></div>`;
+  openSheet();
+  if(!window.ZXing){$('#scanNote').textContent='The scanner did not load. Type the numbers or use a photo.';return}
+  const hints=new Map();hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.EAN_8]);
+  reader=new ZXing.BrowserMultiFormatReader(hints);
+  reader.decodeFromConstraints({video:{facingMode:'environment'}},$('#vid'),(res)=>{
+    if(res){const code=res.getText();stopScanner();lookupUPC(code)}
+  }).catch(()=>{$('#scanNote').textContent='Camera is blocked or unavailable. Allow camera access, or use a photo or type the numbers.'});
+}
+function stopScanner(){try{reader&&reader.reset()}catch(e){}reader=null}
+async function codeFromPhoto(file){
+  const u=URL.createObjectURL(file);
+  try{const r=new ZXing.BrowserMultiFormatReader();const out=await r.decodeFromImageUrl(u);stopScanner();lookupUPC(out.getText())}
+  catch(e){$('#scanNote').textContent='Could not read a barcode in that photo. Try closer and sharper, or type the numbers.'}
+  finally{URL.revokeObjectURL(u)}
+}
+
+/* cover OCR */
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('Could not load the cover reader.'));document.head.appendChild(s)})}
+async function readCover(file){
+  try{
+    status('Reading the cover… the first time takes a little longer.');
+    if(!window.Tesseract)await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+    const {data}=await Tesseract.recognize(file,'eng');
+    const lines=(data.lines||[]).map(l=>({t:l.text.replace(/[^A-Za-z0-9'&:!?.\- ]/g,' ').replace(/\s+/g,' ').trim(),h:l.bbox?l.bbox.y1-l.bbox.y0:0,c:l.confidence||0}))
+      .filter(l=>l.t.length>=2&&/[A-Za-z]{2}/.test(l.t)&&l.c>45).sort((a,b)=>b.h-a.h);
+    const tries=[...new Set(lines.slice(0,4).map(l=>l.t))];
+    if(!tries.length){status("Couldn't make out any words on that cover. Type the title instead.",true);return}
+    const seen=new Map();
+    for(const t of tries){try{(await searchMovies(t)).slice(0,4).forEach(r=>{if(!seen.has(r.id))seen.set(r.id,r)})}catch(e){if(/key/i.test(e.message))throw e}}
+    status('');showPicker(tries[0],[...seen.values()],'','Is it one of these?');
+  }catch(e){status(e.message||'Could not read that cover.',true)}
+}
+
+/* ---------- render ---------- */
+function coverHTML(d,size,badge){
+  const src=img(d.poster,size||'w342');
+  return `<div class="cover">${src?`<img alt="" loading="lazy" src="${esc(src)}">`:`<div class="ph">${esc(d.title)}</div>`}${badge&&d.fav?'<span class="badge">Fave</span>':''}</div>`;
+}
+function render(){
+  const g=new Set();items.forEach(d=>(d.genres||[]).forEach(x=>g.add(x)));
+  const sel=$('#genre');if(st.genre&&!g.has(st.genre))st.genre='';
+  sel.innerHTML='<option value="">All genres</option>'+[...g].sort().map(x=>`<option${x===st.genre?' selected':''}>${esc(x)}</option>`).join('');
+  const q=st.q.toLowerCase();
+  const list=items.filter(d=>{
+    if(st.fav&&!d.fav)return false;if(st.unw&&d.watched)return false;
+    if(st.genre&&!(d.genres||[]).includes(st.genre))return false;
+    return !q||[d.title,d.director,(d.cast||[]).map(c=>c.name).join(' ')].join(' ').toLowerCase().includes(q);
+  });
+  const by={title:(a,b)=>a.title.localeCompare(b.title),year:(a,b)=>(a.year||'').localeCompare(b.year||''),rating:(a,b)=>(b.rating||0)-(a.rating||0),added:(a,b)=>(b.addedAt||0)-(a.addedAt||0)};
+  list.sort(by[st.sort]);
+  $('#count').textContent=items.length===1?'1 movie on the shelf':items.length+' movies on the shelf';
+  const sh=$('#shelf');
+  if(!items.length){sh.innerHTML='<div class="empty"><h2>The shelf is empty</h2><p>Scan a barcode, snap a cover, or type a title to add the first DVD.</p></div>';return}
+  if(!list.length){sh.innerHTML='<div class="empty"><p>Nothing matches. Try a different search or filter.</p></div>';return}
+  sh.innerHTML=list.map(d=>`<button class="case" data-id="${esc(d.id)}">${coverHTML(d,'w342',true)}<h3>${esc(d.title)}</h3><span>${esc(d.year||'')}${d.watched?' · watched':''}</span></button>`).join('');
+}
+const hm=m=>m?Math.floor(m/60)+'h '+(m%60)+'m':'';
+function openDetail(id){
+  const d=items.find(x=>x.id===id);if(!d)return;openId=id;
+  const imdb=/^tt\d{6,9}$/.test(d.imdb||'')?`https://www.imdb.com/title/${d.imdb}/`:`https://www.imdb.com/find/?q=${encodeURIComponent(d.title+' '+(d.year||''))}`;
+  const meta=[d.year,d.cert,hm(d.runtime),d.rating?('TMDB '+d.rating+'/10'):'',...(d.genres||[])].filter(Boolean);
+  const bd=img(d.backdrop,'w1280');
+  $('#panel').innerHTML=`<button class="close" data-x>Close</button>
+  <div class="hero" style="${bd?`background-image:url('${esc(bd)}')`:''}"><div class="hgrid">${coverHTML(d,'w342')}<div>
+   <h2>${esc(d.title)}</h2>${d.tagline?`<p class="tag">${esc(d.tagline)}</p>`:''}
+   <div class="meta">${meta.map(m=>`<span>${esc(m)}</span>`).join('')}</div>
+   ${d.director?`<p><b>Directed by</b> ${esc(d.director)}</p>`:''}
+   ${d.overview?`<p>${esc(d.overview)}</p>`:''}</div></div></div>
+  <div class="pbody">
+   ${(d.cast||[]).length?`<div><h3>Cast</h3><div class="castrow">${d.cast.map(c=>`<div class="person"><div class="face" style="${img(c.profile,'w185')?`background-image:url('${esc(img(c.profile,'w185'))}')`:''}"></div><b>${esc(c.name)}</b><span>${esc(c.character)}</span></div>`).join('')}</div></div>`:''}
+   <div><h3>Trivia</h3>${(d.trivia||[]).length?`<ul class="trivia">${d.trivia.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="note">No trivia found for this one yet.</p>'}
+   <p class="note">${d.wiki&&d.wiki.startsWith('https://')?`From <a href="${esc(d.wiki)}" target="_blank" rel="noopener">Wikipedia</a>. `:''}<button class="b3" id="tTriv" style="min-height:36px;margin-top:6px">Refresh trivia</button></p></div>
+   <div><h3>Notes</h3><textarea id="notes" placeholder="Who lent it, favorite scene, which edition…">${esc(d.notes||'')}</textarea></div>
+   <div class="acts">
+    <button class="b1" id="tWatch">${d.watched?'Mark not watched':'Mark watched'}</button>
+    <button class="b2" id="tFav">${d.fav?'Remove favorite':'Make favorite'}</button>
+    <a class="imdb" href="${esc(imdb)}" target="_blank" rel="noopener">Open on IMDb</a>
+    <button class="b3" id="tDel">Remove from shelf</button>
+   </div>
+   ${d.upc?`<p class="note">Barcode ${esc(d.upc)}</p>`:''}
+  </div>`;
+  openSheet();
+}
+
+/* ---------- settings & backup ---------- */
+function openSettings(msg){
+  $('#panel').innerHTML=`<div class="small"><button class="close" data-x>Close</button><h2>Settings &amp; backup</h2>
+  ${msg?`<p class="status err">${esc(msg)}</p>`:''}
+  <p><b>TMDB key.</b> Movie details and posters come from TMDB. Get a free key at <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a> (make a free account, then request an API key). Paste either the "API Key" or the "API Read Access Token".</p>
+  <form class="searchrow" id="keyForm"><input class="field" id="keyIn" type="password" autocomplete="off" value="${esc(get(LSK)||'')}" aria-label="TMDB key"><button class="b1">Save</button></form>
+  <p style="margin-top:22px"><b>Backup.</b> The shelf is saved in this browser. Export a backup now and then, and import it to move the shelf to another phone or computer.</p>
+  <div class="alt"><button class="b2" id="bExport">Export backup</button><label>Import backup<input type="file" id="fImport" accept="application/json,.json"></label></div>
+  <p class="note" id="setNote"></p></div>`;
+  openSheet();
+}
+
+/* ---------- sheet plumbing ---------- */
+function openSheet(){$('#sheet').classList.add('open');const x=$('#panel [data-x]');x&&x.focus()}
+function closeSheet(){stopScanner();$('#sheet').classList.remove('open');openId=null}
+
+/* ---------- events ---------- */
+$('#bScan').addEventListener('click',openScanner);
+$('#bCover').addEventListener('click',()=>$('#fCover').click());
+$('#fCover').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)readCover(f)});
+$('#bSettings').addEventListener('click',()=>openSettings());
+$('#typedForm').addEventListener('submit',e=>{e.preventDefault();const t=$('#typed').value.trim();if(!t)return;$('#typed').value='';findAndPick(t,'')});
+$('#q').addEventListener('input',e=>{st.q=e.target.value;render()});
+$('#genre').addEventListener('change',e=>{st.genre=e.target.value;render()});
+$('#sort').addEventListener('change',e=>{st.sort=e.target.value;render()});
+$('#favOnly').addEventListener('click',e=>{st.fav=!st.fav;e.currentTarget.setAttribute('aria-pressed',st.fav);render()});
+$('#unwatched').addEventListener('click',e=>{st.unw=!st.unw;e.currentTarget.setAttribute('aria-pressed',st.unw);render()});
+$('#shelf').addEventListener('click',e=>{const b=e.target.closest('.case');if(b)openDetail(b.dataset.id)});
+
+$('#sheet').addEventListener('click',async e=>{
+  const t=e.target;
+  if(t.id==='sheet'||t.closest('[data-x]'))return closeSheet();
+  const pick=t.closest('[data-pick]');if(pick)return addMovie(pick.dataset.pick,$('#panel').dataset.upc||'');
+  if(t.id==='bExport'){
+    const blob=new Blob([JSON.stringify({app:'dvdshelf',v:1,items},null,1)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dvd-emporium-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return;
+  }
+  const d=items.find(x=>x.id===openId);if(!d)return;
+  if(t.id==='tWatch'){d.watched=!d.watched;save();render();openDetail(d.id)}
+  if(t.id==='tFav'){d.fav=!d.fav;save();render();openDetail(d.id)}
+  if(t.id==='tTriv'){t.textContent='Looking…';try{const tv=await trivia(d);d.trivia=tv.facts;d.wiki=tv.wiki;save()}catch(err){}openDetail(d.id)}
+  if(t.id==='tDel'){
+    if(t.dataset.sure){items=items.filter(x=>x.id!==d.id);save();render();closeSheet();status(`Removed ${d.title}.`)}
+    else{t.dataset.sure='1';t.textContent='Tap again to remove'}
+  }
+});
+$('#sheet').addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target;
+  if(f.id==='pickForm'){const q=$('#pickQ').value.trim();if(q)findAndPick(q,$('#panel').dataset.upc||'')}
+  if(f.id==='manualCode'){const c=$('#codeIn').value.replace(/\D/g,'');if(c.length>=8){stopScanner();lookupUPC(c)}}
+  if(f.id==='keyForm'){set(LSK,$('#keyIn').value.trim());$('#setNote').textContent='Saved.';status('')}
+});
+$('#sheet').addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='notes'&&openId){const d=items.find(x=>x.id===openId);if(d){d.notes=t.value.slice(0,2000);save()}}
+  if(t.id==='fCode'&&t.files[0])codeFromPhoto(t.files[0]);
+  if(t.id==='fImport'&&t.files[0]){
+    t.files[0].text().then(txt=>{
+      const j=JSON.parse(txt);const inc=Array.isArray(j)?j:j.items;if(!Array.isArray(inc))throw 0;
+      let n=0;for(const it of inc){if(it&&it.id&&it.title&&!items.some(x=>x.id===String(it.id))){it.id=String(it.id);items.push(it);n++}}
+      save();render();$('#setNote').textContent=`Imported ${n} new movie${n===1?'':'s'}.`;
+    }).catch(()=>{$('#setNote').textContent='That file is not a DVD Emporium backup.'});
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('open'))closeSheet()});
+
+load();render();
+if(!get(LSK))status('One-time setup: open Settings and paste a free TMDB key so the app can look movies up.');
+}
+</script>
+</body>
+</html>
