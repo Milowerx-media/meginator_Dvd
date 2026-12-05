@@ -351,31 +351,72 @@ function showTitleBox(code){
 function openScanner(){
   $('#panel').innerHTML=`<div class="small"><button class="close" data-x>Close</button><h2>Scan the barcode</h2>
   <div class="scanbox"><video id="vid" playsinline muted></video></div>
-  <p class="note" id="scanNote">Hold the barcode inside the box. Take your time, it reads once it's sharp.</p>
+  <div class="alt" id="camTools" hidden></div>
+  <p class="note" id="scanNote">Hold the barcode inside the box, about a hand's length away. If it looks blurry, move back a little and use Zoom.</p>
   <form class="searchrow" id="scanTitle" hidden><input class="field" placeholder="Type the movie title" aria-label="Movie title"><button class="b1">Find</button></form>
   <div class="alt"><label>Use a photo instead<input type="file" id="fCode" accept="image/*"></label>
   <form class="searchrow" id="manualCode" style="flex:1 1 220px"><input class="field" id="codeIn" inputmode="numeric" placeholder="Or type the numbers" aria-label="Barcode numbers"><button class="b1">Go</button></form></div></div>`;
   openSheet();
   startCamera();
 }
-function startCamera(){
+let camStream=null,camLoop=null;
+async function startCamera(){
   stopScanner();
-  if(!window.ZXing){scanMsg('The scanner did not load. Type the numbers or use a photo.');return}
-  const hints=new Map();hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.EAN_8]);hints.set(ZXing.DecodeHintType.TRY_HARDER,true);
-  reader=new ZXing.BrowserMultiFormatReader(hints,250);
-  let last='',hits=0,done=false;const started=Date.now();
-  reader.decodeFromConstraints({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:'continuous'}]}},$('#vid'),(res)=>{
-    if(done||!res)return;
-    const code=res.getText();
-    if(!validCode(code))return;
-    hits=code===last?hits+1:1;last=code;
-    if(hits<2||Date.now()-started<700)return;
-    done=true;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
-    try{reader.reset()}catch(e){}
-    lookupUPC(code);
-  }).catch(()=>scanMsg('Camera is blocked or unavailable. Allow camera access, or use a photo or type the numbers.'));
+  const vid=$('#vid');if(!vid)return;
+  let native=null;
+  try{if('BarcodeDetector' in window){const f=await BarcodeDetector.getSupportedFormats();const want=['ean_13','upc_a','upc_e','ean_8'].filter(x=>f.includes(x));if(want.length)native=new BarcodeDetector({formats:want})}}catch(e){}
+  if(!native)return startZXing();
+  try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})}
+  catch(e){scanMsg('Camera is blocked or unavailable. Allow camera access, or use a photo or type the numbers.');return}
+  vid.srcObject=camStream;try{await vid.play()}catch(e){}
+  camTools(camStream.getVideoTracks()[0]);
+  let last='',hits=0,done=false;
+  const tick=async()=>{
+    if(done||!camStream)return;
+    try{
+      if(vid.readyState>=2){
+        const found=await native.detect(vid);
+        for(const f of found){
+          const code=f.rawValue;if(!validCode(code))continue;
+          hits=code===last?hits+1:1;last=code;
+          if(hits>=2){done=true;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}stopScanner();lookupUPC(code);return}
+        }
+      }
+    }catch(e){}
+    camLoop=setTimeout(tick,120);
+  };
+  tick();
 }
-function stopScanner(){try{reader&&reader.reset()}catch(e){}reader=null}
+function camTools(track){
+  const box=$('#camTools');if(!box||!track||!track.getCapabilities)return;
+  let caps={};try{caps=track.getCapabilities()}catch(e){}
+  try{if((caps.focusMode||[]).includes('continuous'))track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+  let html='';
+  if(caps.torch)html+='<button class="b2" id="torch" style="min-height:36px">Flashlight</button>';
+  if(caps.zoom&&caps.zoom.max>1){const mx=Math.min(caps.zoom.max,5);html+=`<label style="display:flex;align-items:center;gap:8px;flex:1 1 200px">Zoom<input type="range" id="zoom" min="${caps.zoom.min||1}" max="${mx}" step="0.1" value="${caps.zoom.min||1}" style="flex:1"></label>`}
+  box.innerHTML=html;box.hidden=!html;
+  box.dataset.torch='';
+}
+function startZXing(){
+  if(!window.ZXing){scanMsg('The scanner did not load. Type the numbers or use a photo.');return}
+  const hints=new Map();hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.EAN_8]);
+  reader=new ZXing.BrowserMultiFormatReader(hints,200);
+  let last='',hits=0,done=false;
+  reader.decodeFromConstraints({video:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}},$('#vid'),(res)=>{
+    if(done||!res)return;
+    const code=res.getText();if(!validCode(code))return;
+    hits=code===last?hits+1:1;last=code;if(hits<2)return;
+    done=true;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
+    stopScanner();lookupUPC(code);
+  }).catch(()=>scanMsg('Camera is blocked or unavailable. Allow camera access, or use a photo or type the numbers.'));
+  setTimeout(()=>{const v=$('#vid');if(v&&v.srcObject)camTools(v.srcObject.getVideoTracks()[0])},1200);
+}
+function stopScanner(){
+  clearTimeout(camLoop);camLoop=null;
+  try{reader&&reader.reset()}catch(e){}reader=null;
+  if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}
+  const v=$('#vid');if(v&&v.srcObject){try{v.srcObject.getTracks().forEach(t=>t.stop())}catch(e){}v.srcObject=null}
+}
 async function codeFromPhoto(file){
   const u=URL.createObjectURL(file);
   try{const r=new ZXing.BrowserMultiFormatReader();const out=await r.decodeFromImageUrl(u);stopScanner();lookupUPC(out.getText())}
@@ -496,7 +537,8 @@ $('#shelf').addEventListener('click',e=>{const b=e.target.closest('.case');if(b)
 $('#sheet').addEventListener('click',async e=>{
   const t=e.target;
   if(t.id==='sheet'||t.closest('[data-x]'))return closeSheet();
-  if(t.id==='scanAgain'){const b=$('#scanTitle');if(b)b.hidden=true;scanMsg('Hold the barcode inside the box. Take your time, it reads once it\'s sharp.');startCamera();return}
+  if(t.id==='torch'){const v=$('#vid'),tr=v&&v.srcObject&&v.srcObject.getVideoTracks()[0];if(tr){const on=t.dataset.on!=='1';tr.applyConstraints({advanced:[{torch:on}]}).catch(()=>{});t.dataset.on=on?'1':'';t.textContent=on?'Flashlight off':'Flashlight'}return}
+  if(t.id==='scanAgain'){const b=$('#scanTitle');if(b)b.hidden=true;scanMsg('Hold the barcode inside the box, about a hand\'s length away.');startCamera();return}
   const op=t.closest('[data-open]');if(op)return openDetail(op.dataset.open);
   const pick=t.closest('[data-pick]');if(pick)return addMovie(pick.dataset.pick,$('#panel').dataset.upc||'');
   if(t.id==='bExport'){
@@ -534,6 +576,7 @@ $('#sheet').addEventListener('change',e=>{
     }).catch(()=>{$('#setNote').textContent='That file is not a DVD Emporium backup.'});
   }
 });
+$('#sheet').addEventListener('input',e=>{if(e.target.id==='zoom'){const v=$('#vid'),tr=v&&v.srcObject&&v.srcObject.getVideoTracks()[0];if(tr)tr.applyConstraints({advanced:[{zoom:Number(e.target.value)}]}).catch(()=>{})}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('open'))closeSheet()});
 
 /* rotating backdrops behind the title */
