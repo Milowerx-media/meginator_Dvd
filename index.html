@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Meginator's DVD Emporium</title>
+<title>The Megan Milo DVD Emporium</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1f3b34">
 <link rel="icon" href="icon-192.png">
@@ -207,7 +207,7 @@ footer{color:var(--mute);font-size:13px}
 <div class="busy" id="busy" hidden role="status" aria-live="polite"><div class="progress"><i></i></div><span id="busyMsg">Working…</span><b id="busyTime"></b></div>
 <header class="band top" id="top">
   <div class="marquee" id="marquee" aria-hidden="true"></div>
-  <h1 id="appName">Meginator's DVD Emporium</h1>
+  <h1 id="appName">The Megan Milo DVD Emporium</h1>
   <p>Scan a DVD and it lands on your shelf with its poster, cast, trailer and trivia.</p>
   <div class="toprow">
     <span class="count" id="count">Loading…</span>
@@ -232,7 +232,7 @@ footer{color:var(--mute);font-size:13px}
     <button class="chip" id="clearF">Clear filters</button>
   </section>
   <section class="band discover" id="topTen" hidden aria-label="Top 10">
-    <h2 id="topTitle">Meginator's top 10</h2>
+    <h2 id="topTitle">The Megan Milo's top 10</h2>
     <div class="strip" id="topRow"></div>
   </section>
   <section class="band shelf" id="shelf" aria-label="Collection"></section>
@@ -268,7 +268,7 @@ footer{color:var(--mute);font-size:13px}
 </nav>
 
 <footer class="band">
-  <p class="credit" id="credit">DVD Emporium, made by Meginator.</p>
+  <p class="credit" id="credit">DVD Emporium, made by <a href="https://www.youtube.com/@themeganmilo" target="_blank" rel="noopener">The Megan Milo</a>. Come say hi on her YouTube channel.</p>
   Movie details, posters and photos from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. Trivia is drawn from <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA). Game data and images from <a href="https://rawg.io/" target="_blank" rel="noopener">RAWG</a>. Barcode lookups by UPCitemdb (through the allorigins.win relay when needed). Your collection is saved in this browser.
 </footer>
 
@@ -290,13 +290,15 @@ const img=(p,size)=>{
 };
 const LSG='dvdshelf.rawgkey';
 const gamesOn=()=>{try{return localStorage.getItem('dvdshelf.games')==='1'}catch(e){return false}};
-const ownerName=()=>((()=>{try{return localStorage.getItem('dvdshelf.name')}catch(e){return''}})()||'Meginator').trim().slice(0,30)||'Meginator';
+const DEFAULT_NAME='The Megan Milo',CHANNEL='https://www.youtube.com/@themeganmilo';
+const ownerName=()=>{let n='';try{n=(localStorage.getItem('dvdshelf.name')||'').trim().slice(0,30)}catch(e){}return !n||n==='Meginator'?DEFAULT_NAME:n};
+const appTitle=n=>n===DEFAULT_NAME?'The Megan Milo DVD Emporium':poss(n)+' DVD Emporium';
 const poss=n=>/s$/i.test(n)?n+"'":n+"'s";
 function applyName(){
   const n=ownerName();
-  $('#appName').textContent=poss(n)+' DVD Emporium';
+  $('#appName').textContent=appTitle(n);
   $('#topTitle').textContent=poss(n)+' top 10';
-  document.title=poss(n)+' DVD Emporium';
+  document.title=appTitle(n);
 }
 const isGame=d=>String(d.id).startsWith('game:');
 const PLATFORM_WORDS=/\b(xbox( one| 360| series [xs]( ?\| ?[xs])?)?|playstation ?\d?|ps ?[1-5]|ps vita|psp|nintendo( switch| ds| 3ds| wii u?)?|switch|wii u?|gamecube|3ds|video ?game|game of the year( edition)?|goty)\b/gi;
@@ -773,7 +775,7 @@ function openSettings(msg){
   <div class="setgroup"><h3>Your Emporium</h3>
    <p class="note">Whose name goes at the top of the app.</p>
    <form class="searchrow" id="nameForm"><input class="field" id="nameIn" maxlength="30" value="${esc(ownerName())}" aria-label="Your name"><button class="b1">Save</button></form>
-   <p class="note" id="nameNote">Shows as "${esc(poss(ownerName()))} DVD Emporium".</p></div>
+   <p class="note" id="nameNote">Shows as "${esc(appTitle(ownerName()))}".</p></div>
   <div class="setgroup"><h3>Movie key (TMDB)</h3>
    <p class="note">Posters and movie details come from TMDB. Get a free key at <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a>.</p>
    <form class="searchrow" id="keyForm"><input class="field" id="keyIn" type="password" autocomplete="off" value="${esc(get(LSK)||'')}" aria-label="TMDB key"><button class="b1">Save</button></form>
@@ -789,7 +791,8 @@ function openSettings(msg){
   <div class="setgroup"><h3>Backup</h3>
    <p class="note">Your shelf is saved on this device. Export a backup now and then; import it to move your shelf to another phone.</p>
    <div class="alt"><button class="b2" id="bExport">Export backup</button><label>Import backup<input type="file" id="fImport" accept="application/json,.json"></label></div></div>
-  <div class="setgroup"><button class="b3" data-tour="replay">Replay the tutorial</button></div></div>`;
+  <div class="setgroup"><button class="b3" data-tour="replay">Replay the tutorial</button>
+   <p class="note" style="margin-top:12px">DVD Emporium is made by <a href="${CHANNEL}" target="_blank" rel="noopener">The Megan Milo</a>. Subscribe on YouTube for more.</p></div></div>`;
   openSheet();
 }
 
@@ -881,7 +884,7 @@ $('#sheet').addEventListener('submit',e=>{
   if(f.id==='manualCode'){const c=$('#codeIn').value.replace(/\D/g,'');if(c.length>=8){stopScanner();lookupUPC(c)}}
   if(f.id==='scanTitle'){const q=f.querySelector('input').value.trim();if(q){const up=f.dataset.upc||'';stopScanner();findAndPick(q,up)}}
   if(f.id==='relayForm'){const v=$('#relayIn').value.trim();if(v&&!/^https:\/\/[\w.-]+\//.test(v.replace(/\/?$/,'/'))){$('#relayNote').textContent='That should start with https://';return}set('dvdshelf.relay',v);$('#relayNote').textContent=v?'Saved. Barcode lookups will try your relay first.':'Removed.';return}
-  if(f.id==='nameForm'){const n=$('#nameIn').value.trim().slice(0,30);set('dvdshelf.name',n);applyName();$('#nameNote').textContent='Saved! It now says "'+poss(ownerName())+' DVD Emporium".';return}
+  if(f.id==='nameForm'){const n=$('#nameIn').value.trim().slice(0,30);set('dvdshelf.name',n);applyName();$('#nameNote').textContent='Saved! It now says "'+appTitle(ownerName())+'".';return}
   if(f.id==='gkeyForm'){const k=$('#gkeyIn').value.trim();if(!k){$('#gkeyNote').textContent='Paste the key first.';return}set(LSG,k);$('#gkeyNote').textContent='Saved! Now try that game again.';setTimeout(closeSheet,900);return}
   if(f.id==='keyForm'){const k=$('#keyIn').value.trim();if(!k){$('#setNote').textContent='Paste the key first.';return}set(LSK,k);$('#setNote').textContent='Saved! You are all set.';status(items.length?'All set.':'All set. Add your first DVD!');refreshArt();loadDiscover();setTimeout(closeSheet,900)}
 });
@@ -1046,7 +1049,8 @@ function tourSteps(){
   steps.push({t:"Welcome to your DVD Emporium",b:`<p>This is your own DVD shelf. Every movie you own gets its poster, cast, trailer and behind-the-scenes trivia, and the art changes every time you open it.</p>
     <p><b>First, whose Emporium is this?</b></p>
     <input class="field" id="tourName" maxlength="30" value="${esc(ownerName())}" aria-label="Your name">
-    <p class="note">You can change it anytime in Settings. The tour takes about a minute, and you can replay it from Settings too.</p>`});
+    <p class="note">You can change it anytime in Settings. The tour takes about a minute, and you can replay it from Settings too.</p>
+    <p class="note">DVD Emporium is made by <a href="${CHANNEL}" target="_blank" rel="noopener">The Megan Milo</a> on YouTube.</p>`});
   if(!standalone){
     if(isIOS)steps.push({t:"First, put it on your home screen",b:`<p>Do this <b>before</b> adding movies. On iPhone the home screen app keeps its own copy of your shelf, and it's the version your phone won't clear out.</p>
       <ol class="steps"><li>Tap the <b>Share</b> button (the square with an arrow pointing up). In Safari it's at the bottom, in Chrome next to the address bar.</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open the Emporium from its new icon. The tour picks up there.</li></ol>`});

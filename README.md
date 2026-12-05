@@ -1,6 +1,8 @@
-# Meginator's DVD Emporium
+# The Megan Milo DVD Emporium
 
 A browser app for cataloging a DVD collection. Scan a barcode, snap a photo of the cover, or type a title, and the movie lands on the shelf with its poster, cast, details and trivia.
+
+Made by [The Megan Milo](https://www.youtube.com/@themeganmilo) on YouTube.
 
 Live at: https://milowerx-media.github.io/meginator_Dvd/
 
