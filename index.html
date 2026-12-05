@@ -254,8 +254,27 @@ async function tmdb(path,params={}){
 async function searchMovies(q){
   let year='';const m=q.match(/\((\d{4})\)|\b(19\d{2}|20\d{2})\s*$/);
   if(m){year=m[1]||m[2];q=q.replace(m[0],'').trim()}
-  const r=await tmdb('/search/movie',{query:q,year,include_adult:'false'});
-  return r.results||[];
+  if(!q)return[];
+  const r=await tmdb('/search/multi',{query:q,include_adult:'false'});
+  let out=(r.results||[]).filter(x=>x.media_type==='movie'||x.media_type==='tv').map(x=>x.media_type==='tv'
+    ?{id:'tv:'+x.id,title:x.name,original_title:x.original_name,release_date:x.first_air_date||'',poster_path:x.poster_path,kind:'tv',pop:x.popularity||0}
+    :{id:String(x.id),title:x.title,original_title:x.original_title,release_date:x.release_date||'',poster_path:x.poster_path,kind:'movie',pop:x.popularity||0});
+  if(year){const hit=out.filter(x=>(x.release_date||'').startsWith(year));if(hit.length)out=hit.concat(out.filter(x=>!hit.includes(x)))}
+  return out;
+}
+/* try the full title, then simpler versions, until something matches */
+function queryVariants(raw){
+  const base=raw.replace(/\[.*?\]|\((?!\d{4}\))[^)]*\)/g,' ').replace(/\b(dvd|blu-?ray|4k|uhd|ultra hd|widescreen|full ?screen|collector'?s edition|special edition|deluxe edition|anniversary edition|limited edition|\d+(st|nd|rd|th) anniversary|\d+-disc|\d+ disc|two-disc|discs?|digital copy|digital|region \d|ntsc|sealed|brand new)\b/gi,' ').replace(/\s+/g,' ').replace(/[\s:,\-–|/]+$/,'').trim();
+  const v=[base];
+  const head=base.split(/\s*[:–|]\s*|\s+-\s+/)[0].trim();v.push(head);
+  v.push(base.replace(/\b(the )?(complete|almost|ultimate|definitive)\b.*$/i,'').replace(/[\s:,\-–]+$/,'').trim());
+  v.push(head.replace(/\b(complete )?(series|collection|box set|season \d+|volume \d+|vol\.? \d+)\b.*$/i,'').trim());
+  v.push(head.split(' ').slice(0,4).join(' '));
+  return [...new Set(v.filter(x=>x&&x.length>1))];
+}
+async function smartSearch(raw){
+  for(const q of queryVariants(raw)){const res=await searchMovies(q);if(res.length)return{res,q}}
+  return{res:[],q:queryVariants(raw)[0]||raw};
 }
 function pickTrailer(v){
   const list=(v?.results||[]).filter(x=>x.site==='YouTube'&&/^[\w-]{6,20}$/.test(x.key||''));
@@ -265,7 +284,7 @@ function pickTrailer(v){
 }
 async function ensureTrailer(d){
   if(d.trailer!==undefined||!get(LSK))return;
-  try{const v=await tmdb('/movie/'+d.id+'/videos');d.trailer=pickTrailer(v);save();if(openId===d.id)openDetail(d.id)}catch(e){}
+  try{const v=await tmdb(apiPath(d)+'/videos');d.trailer=pickTrailer(v);save();if(openId===d.id)openDetail(d.id)}catch(e){}
 }
 function playTrailer(key,title){
   if(!/^[\w-]{6,20}$/.test(key))return;
@@ -273,7 +292,19 @@ function playTrailer(key,title){
   <div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${key}?autoplay=1&rel=0" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div></div>`;
   openSheet();
 }
+const apiPath=d=>String(d.id).startsWith('tv:')?'/tv/'+String(d.id).slice(3):'/movie/'+d.id;
+async function detailsTV(tid){
+  const d=await tmdb('/tv/'+tid,{append_to_response:'aggregate_credits,content_ratings,images,videos,external_ids',include_image_language:'en,null'});
+  const art=artFrom(d.images);
+  const cert=((d.content_ratings?.results||[]).find(x=>x.iso_3166_1==='US')||{}).rating||'';
+  return{id:'tv:'+d.id,kind:'tv',title:d.name,year:(d.first_air_date||'').slice(0,4),runtime:(d.episode_run_time||[])[0]||0,genres:(d.genres||[]).map(g=>g.name),
+    overview:d.overview||'',tagline:d.tagline||'',poster:d.poster_path||'',backdrop:d.backdrop_path||'',rating:d.vote_average?Math.round(d.vote_average*10)/10:'',
+    imdb:d.external_ids?.imdb_id||'',cert,director:(d.created_by||[]).map(c=>c.name).join(', '),seasons:d.number_of_seasons||0,episodes:d.number_of_episodes||0,
+    cast:(d.aggregate_credits?.cast||[]).slice(0,10).map(c=>({name:c.name,character:(c.roles||[])[0]?.character||'',profile:c.profile_path||''})),
+    alts:art.alts,backs:art.backs,artAt:Date.now(),trailer:pickTrailer(d.videos)};
+}
 async function details(id){
+  if(String(id).startsWith('tv:'))return detailsTV(String(id).slice(3));
   const d=await tmdb('/movie/'+id,{append_to_response:'credits,release_dates,images,videos',include_image_language:'en,null'});
   const art=artFrom(d.images);
   const us=(d.release_dates?.results||[]).find(x=>x.iso_3166_1==='US');
@@ -293,7 +324,7 @@ async function refreshArt(){
   if(!get(LSK))return;
   const stale=items.filter(d=>!d.artAt||Date.now()-d.artAt>14*864e5).slice(0,25);
   for(const d of stale){
-    try{const im=await tmdb('/movie/'+d.id+'/images',{include_image_language:'en,null'});const a=artFrom(im);d.alts=a.alts;d.backs=a.backs;d.artAt=Date.now();save()}catch(e){break}
+    try{const im=await tmdb(apiPath(d)+'/images',{include_image_language:'en,null'});const a=artFrom(im);d.alts=a.alts;d.backs=a.backs;d.artAt=Date.now();save()}catch(e){break}
   }
   if(stale.length){render();startMarquee()}
 }
@@ -308,7 +339,7 @@ async function wikiTitle(m){
       if(a)return decodeURIComponent(a.split('/wiki/')[1]).replace(/_/g,' ');
     }catch(e){}
   }
-  const r=await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch='+encodeURIComponent(m.title+' '+m.year+' film'));
+  const r=await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch='+encodeURIComponent(m.title+' '+m.year+(m.kind==='tv'?' TV series':' film')));
   const j=await r.json();return j.query?.search?.[0]?.title||'';
 }
 async function trivia(m){
@@ -349,14 +380,14 @@ async function addMovie(tmdbId,upc,opts={}){
 }
 async function findAndPick(query,upc,heading){
   status('Searching…');
-  try{const res=await searchMovies(query);status('');showPicker(query,res,upc,heading)}
+  try{const {res,q}=await smartSearch(query);status('');showPicker(q,res,upc,heading)}
   catch(e){status(e.message||'Search failed.',true)}
 }
 function showPicker(query,res,upc,heading,preview){
   $('#panel').innerHTML=`<div class="small"><button class="close" data-x>Close</button>
   <h2>${esc(heading||'Which one is it?')}</h2>
   <form class="searchrow" id="pickForm"><input class="field" id="pickQ" value="${esc(query)}" aria-label="Search"><button class="b1">Search</button></form>
-  <div class="results">${res.length?res.slice(0,10).map(r=>`<button class="res" ${preview?'data-prev':'data-pick'}="${esc(r.id)}"><div class="cover">${img(r.poster_path,'w92')?`<img alt="" src="${esc(img(r.poster_path,'w92'))}">`:'<div class="ph"></div>'}</div><div><b>${esc(r.title)}</b><span>${esc((r.release_date||'').slice(0,4)||'Year unknown')}${r.original_title&&r.original_title!==r.title?' · '+esc(r.original_title):''}</span></div></button>`).join(''):'<p class="note">No matches. Try a shorter title, or add the year like "Heat 1995".</p>'}</div></div>`;
+  <div class="results">${res.length?res.slice(0,10).map(r=>`<button class="res" ${preview?'data-prev':'data-pick'}="${esc(r.id)}"><div class="cover">${img(r.poster_path,'w92')?`<img alt="" src="${esc(img(r.poster_path,'w92'))}">`:'<div class="ph"></div>'}</div><div><b>${esc(r.title)}</b><span>${esc((r.release_date||'').slice(0,4)||'Year unknown')}${r.kind==='tv'?' · TV series':''}${r.original_title&&r.original_title!==r.title?' · '+esc(r.original_title):''}</span></div></button>`).join(''):'<p class="note">No matches. Try a shorter title, or add the year like "Heat 1995".</p>'}</div></div>`;
   $('#panel').dataset.upc=upc||'';
   openSheet();
 }
@@ -374,20 +405,22 @@ async function upcTitle(code){
   let cache={};try{cache=JSON.parse(get('dvdshelf.upc')||'{}')}catch(e){}
   if(cache[code])return cache[code];
   const target='https://api.upcitemdb.com/prod/trial/lookup?upc='+code;
-  const routes=[
-    async()=>{const r=await fetch(target);if(!r.ok)throw 0;return r.json()},
-    async()=>{const r=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(target));if(!r.ok)throw 0;return r.json()},
-    async()=>{const r=await fetch('https://api.allorigins.win/get?url='+encodeURIComponent(target));if(!r.ok)throw 0;return JSON.parse((await r.json()).contents)}
+  const timed=(url,ms)=>{const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);return fetch(url,{signal:c.signal}).finally(()=>clearTimeout(t))};
+  const ok=j=>{if(!j||j.code!=='OK'&&!j.items)throw 0;return j};
+  const routes=()=>[
+    timed('https://api.allorigins.win/raw?url='+encodeURIComponent(target),9000).then(r=>{if(!r.ok)throw 0;return r.json()}).then(ok),
+    timed('https://api.allorigins.win/get?url='+encodeURIComponent(target),9000).then(r=>{if(!r.ok)throw 0;return r.json()}).then(w=>ok(JSON.parse(w.contents))),
+    timed(target,5000).then(r=>{if(!r.ok)throw 0;return r.json()}).then(ok)
   ];
-  let answered=false;
   for(let pass=0;pass<2;pass++){
-    for(const go of routes){
-      try{const j=await go();answered=true;const t=j.items?.[0]?.title||'';if(t){cache[code]=t;set('dvdshelf.upc',JSON.stringify(cache));return t}if(j.code==='OK')return''}catch(e){}
-    }
-    if(!answered)await new Promise(r=>setTimeout(r,1500));
+    try{
+      const j=await Promise.any(routes());
+      const t=j.items?.[0]?.title||'';
+      if(t){cache[code]=t;set('dvdshelf.upc',JSON.stringify(cache))}
+      return t;
+    }catch(e){if(pass===0)await new Promise(r=>setTimeout(r,1200))}
   }
-  if(!answered)throw new Error('busy');
-  return '';
+  throw new Error('busy');
 }
 function scanMsg(html){const n=$('#scanNote');if(n)n.innerHTML=html}
 async function lookupUPC(code){
@@ -398,7 +431,7 @@ async function lookupUPC(code){
   catch(e){status('');scanMsg(`The barcode lookup service is busy right now. <button class="b1" id="scanAgain" style="min-height:36px">Try again</button> or type the title below.`);showTitleBox(code);return}
   status('');
   if(!title){scanMsg(`Barcode <b>${esc(code)}</b> isn't in the free barcode database. <button class="b1" id="scanAgain" style="min-height:36px">Scan again</button> or type the title below.`);showTitleBox(code);return}
-  stopScanner();findAndPick(cleanUPC(title)||title,code,'Found: '+title.slice(0,80));
+  stopScanner();findAndPick(title,code,'Found: '+title.slice(0,80));
 }
 function showTitleBox(code){
   const box=$('#scanTitle');if(!box)return;box.hidden=false;box.dataset.upc=code;const i=box.querySelector('input');i&&i.focus();
@@ -546,7 +579,7 @@ let lastDetail=null;
 function openDetail(id){
   const d=items.find(x=>x.id===id);if(!d)return;openId=id;lastDetail=id;
   const imdb=/^tt\d{6,9}$/.test(d.imdb||'')?`https://www.imdb.com/title/${d.imdb}/`:`https://www.imdb.com/find/?q=${encodeURIComponent(d.title+' '+(d.year||''))}`;
-  const meta=[d.year,d.cert,hm(d.runtime),d.rating?('TMDB '+d.rating+'/10'):'',...(d.genres||[])].filter(Boolean);
+  const meta=[d.year,d.kind==='tv'?('TV series'+(d.seasons?' · '+d.seasons+' season'+(d.seasons>1?'s':''):'')):'',d.cert,d.kind==='tv'?(d.runtime?d.runtime+' min episodes':''):hm(d.runtime),d.rating?('TMDB '+d.rating+'/10'):'',...(d.genres||[])].filter(Boolean);
   const bks=[d.backdrop,...(d.backs||[])].filter(Boolean);
   const bd=img(bks[Math.floor(Math.random()*bks.length)],'w1280');
   const gal=[...new Set([d.poster,...(d.alts||[])].filter(Boolean))];
@@ -555,7 +588,7 @@ function openDetail(id){
   <div class="hero" style="${bd?`background-image:url('${esc(bd)}')`:''}"><div class="hgrid">${coverHTML(d,'w342')}<div>
    <h2>${esc(d.title)}</h2>${d.tagline?`<p class="tag">${esc(d.tagline)}</p>`:''}
    <div class="meta">${meta.map(m=>`<span>${esc(m)}</span>`).join('')}</div>
-   ${d.director?`<p><b>Directed by</b> ${esc(d.director)}</p>`:''}
+   ${d.director?`<p><b>${d.kind==='tv'?'Created by':'Directed by'}</b> ${esc(d.director)}</p>`:''}
    ${d.overview?`<p>${esc(d.overview)}</p>`:''}</div></div></div>
   <div class="pbody">
    ${gal.length>1?`<div><h3>Poster gallery</h3><p class="note" style="margin:0 0 8px">${d.pinned?'This poster is pinned to the shelf.':'The shelf shows a different one of these each time you open the app. Tap one to pin it.'}</p>

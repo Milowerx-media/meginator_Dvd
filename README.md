@@ -7,6 +7,7 @@ Live at: https://milowerx-media.github.io/meginator_Dvd/
 ## Features
 
 - **Add movies three ways:** live barcode scanning with the phone camera (or a barcode photo, or typing the numbers), reading the title off a cover photo, or typing a title.
+- **Movies and TV box sets:** TV series DVDs (like complete-season sets) are found and cataloged too.
 - **Real posters and photos** from TMDB, with backdrops and cast headshots.
 - **Fresh every visit:** each movie shows a different alternate poster each time the app opens, and the header rotates through big stills from the collection.
 - **Movie night picker:** choose a mood and how much time you have, then spin for a pick from your own shelf.
