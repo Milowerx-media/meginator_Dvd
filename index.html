@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meginator's DVD Emporium</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1f3b34">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Emporium">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -54,6 +60,19 @@ a{color:inherit}
 .toggle.on{background:var(--sage);border-color:var(--sage);color:#fff}
 .badge.want{left:8px;right:auto;background:var(--clay);color:#fff}
 .tools select#show{min-width:0}
+.mini{display:block;color:var(--mustard);font-size:14px;letter-spacing:1px}
+.stars{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.star-b{background:none;color:var(--line);font-size:34px;line-height:1;padding:0 4px;min-height:44px;font-weight:400}
+.star-b.on{color:var(--mustard)}
+.clearstars{background:none;color:var(--mute);font-weight:500;font-size:14px;padding:0 10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips .chip{min-height:38px;font-size:14px}
+.chip:disabled,button:disabled{opacity:.5;cursor:default}
+.spin{display:flex;justify-content:center;margin:18px 0 6px;min-height:0}
+.reel{width:160px}
+.rcard .cover{box-shadow:0 12px 24px #1f2a2640}
+.vid{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .toprow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
 .count{background:#f6f1ea;color:var(--forest);border-radius:999px;padding:4px 14px;font-weight:700}
 .ghost{background:transparent;color:#f6f1ea;border:2px solid #f6f1ea66;min-height:36px;padding:0 14px;font-size:14px}
@@ -149,7 +168,8 @@ footer{color:var(--mute);font-size:13px}
   <p>Scan a barcode, snap a cover or type a title, and the movie lands on the shelf with its poster, cast and trivia.</p>
   <div class="toprow">
     <span class="count" id="count">Loading…</span>
-    <button class="ghost" id="bSurprise" hidden>Surprise me</button>
+    <button class="ghost" id="bSurprise" hidden>Movie night</button>
+    <button class="ghost" id="bInstall" hidden>Install app</button>
     <button class="ghost" id="bSettings">Settings &amp; backup</button>
   </div>
   <button class="nowshowing" id="nowShowing" hidden></button>
@@ -163,6 +183,11 @@ footer{color:var(--mute);font-size:13px}
 </section>
 <div class="band" style="padding-block:0"><p class="status" id="status" role="status"></p></div>
 
+<section class="band discover" id="topTen" hidden aria-label="Her top 10">
+  <h2>Meg's top 10</h2>
+  <div class="strip" id="topRow"></div>
+</section>
+
 <section class="band discover" id="discover" hidden aria-label="Discover">
   <h2>Trending this week</h2>
   <div class="strip" id="trendRow"></div>
@@ -173,7 +198,7 @@ footer{color:var(--mute);font-size:13px}
 <section class="band tools" aria-label="Find on the shelf">
   <input id="q" type="search" placeholder="Search titles, actors, directors">
   <select id="genre" aria-label="Genre"><option value="">All genres</option></select>
-  <select id="sort" aria-label="Sort"><option value="added">Newest first</option><option value="title">A to Z</option><option value="year">By year</option><option value="rating">Top rated</option></select>
+  <select id="sort" aria-label="Sort"><option value="added">Newest first</option><option value="title">A to Z</option><option value="year">By year</option><option value="mine">My rating</option><option value="rating">TMDB rating</option></select>
   <button class="chip" id="favOnly" aria-pressed="false">Favorites</button>
   <select id="show" aria-label="Show"><option value="">Everything</option><option value="have">I have it</option><option value="want">Don't have it yet</option><option value="watched">Watched</option><option value="unwatched">Not watched yet</option></select>
 </section>
@@ -223,8 +248,24 @@ async function searchMovies(q){
   const r=await tmdb('/search/movie',{query:q,year,include_adult:'false'});
   return r.results||[];
 }
+function pickTrailer(v){
+  const list=(v?.results||[]).filter(x=>x.site==='YouTube'&&/^[\w-]{6,20}$/.test(x.key||''));
+  const score=x=>(x.type==='Trailer'?4:x.type==='Teaser'?2:0)+(x.official?2:0)+(x.iso_639_1==='en'?1:0);
+  list.sort((a,b)=>score(b)-score(a));
+  return list[0]&&score(list[0])>=2?list[0].key:'';
+}
+async function ensureTrailer(d){
+  if(d.trailer!==undefined||!get(LSK))return;
+  try{const v=await tmdb('/movie/'+d.id+'/videos');d.trailer=pickTrailer(v);save();if(openId===d.id)openDetail(d.id)}catch(e){}
+}
+function playTrailer(key,title){
+  if(!/^[\w-]{6,20}$/.test(key))return;
+  $('#panel').innerHTML=`<div class="small" style="max-width:880px"><button class="close" data-back>Back</button><h2>${esc(title)}</h2>
+  <div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${key}?autoplay=1&rel=0" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div></div>`;
+  openSheet();
+}
 async function details(id){
-  const d=await tmdb('/movie/'+id,{append_to_response:'credits,release_dates,images',include_image_language:'en,null'});
+  const d=await tmdb('/movie/'+id,{append_to_response:'credits,release_dates,images,videos',include_image_language:'en,null'});
   const art=artFrom(d.images);
   const us=(d.release_dates?.results||[]).find(x=>x.iso_3166_1==='US');
   const cert=(us?.release_dates||[]).map(x=>x.certification).find(Boolean)||'';
@@ -232,7 +273,7 @@ async function details(id){
   return{id:String(d.id),title:d.title,year:(d.release_date||'').slice(0,4),runtime:d.runtime||0,genres:(d.genres||[]).map(g=>g.name),
     overview:d.overview||'',tagline:d.tagline||'',poster:d.poster_path||'',backdrop:d.backdrop_path||'',rating:d.vote_average?Math.round(d.vote_average*10)/10:'',
     imdb:d.imdb_id||'',cert,director:dir.join(', '),cast:(d.credits?.cast||[]).slice(0,10).map(c=>({name:c.name,character:c.character||'',profile:c.profile_path||''})),
-    alts:art.alts,backs:art.backs,artAt:Date.now()};
+    alts:art.alts,backs:art.backs,artAt:Date.now(),trailer:pickTrailer(d.videos)};
 }
 /* alternate posters and backdrops, community-uploaded on TMDB */
 function artFrom(im){
@@ -469,18 +510,25 @@ function render(){
     if(st.genre&&!(d.genres||[]).includes(st.genre))return false;
     return !q||[d.title,d.director,(d.cast||[]).map(c=>c.name).join(' ')].join(' ').toLowerCase().includes(q);
   });
-  const by={title:(a,b)=>a.title.localeCompare(b.title),year:(a,b)=>(a.year||'').localeCompare(b.year||''),rating:(a,b)=>(b.rating||0)-(a.rating||0),added:(a,b)=>(b.addedAt||0)-(a.addedAt||0)};
+  const by={title:(a,b)=>a.title.localeCompare(b.title),year:(a,b)=>(a.year||'').localeCompare(b.year||''),rating:(a,b)=>(b.rating||0)-(a.rating||0),mine:(a,b)=>(b.stars||0)-(a.stars||0)||(b.rating||0)-(a.rating||0),added:(a,b)=>(b.addedAt||0)-(a.addedAt||0)};
   list.sort(by[st.sort]);
   const nh=items.filter(owns).length,nw=items.filter(d=>d.watched).length;
   $('#count').textContent=`${nh} in the collection · ${nw} watched`+(items.length>nh?` · ${items.length-nh} not owned`:'');
   const sh=$('#shelf');
   if(!items.length){sh.innerHTML='<div class="empty"><h2>The shelf is empty</h2><p>Scan a barcode, snap a cover, or type a title to add the first DVD.</p></div>';return}
   if(!list.length){sh.innerHTML='<div class="empty"><p>Nothing matches. Try a different search or filter.</p></div>';return}
-  sh.innerHTML=list.map(d=>`<button class="case" data-id="${esc(d.id)}">${coverHTML(d,'w342',true)}<h3>${esc(d.title)}</h3><span>${esc(d.year||'')}${d.watched?' · watched':''}</span></button>`).join('');
+  sh.innerHTML=list.map(d=>`<button class="case" data-id="${esc(d.id)}">${coverHTML(d,'w342',true)}<h3>${esc(d.title)}</h3><span>${esc(d.year||'')}${d.watched?' · watched':''}</span>${d.stars?`<span class="mini" aria-label="${d.stars} stars">${'★'.repeat(d.stars)}${'☆'.repeat(5-d.stars)}</span>`:''}</button>`).join('');
+  renderTop();
+}
+function renderTop(){
+  const top=items.filter(d=>d.stars).sort((a,b)=>b.stars-a.stars||(b.ratedAt||0)-(a.ratedAt||0)).slice(0,10);
+  $('#topTen').hidden=!top.length;
+  $('#topRow').innerHTML=top.map((d,i)=>`<button class="tcard" data-mine="${esc(d.id)}">${coverHTML(d,'w185')}<b>${i+1}. ${esc(d.title)}</b><span class="mini">${'★'.repeat(d.stars)}</span></button>`).join('');
 }
 const hm=m=>m?Math.floor(m/60)+'h '+(m%60)+'m':'';
+let lastDetail=null;
 function openDetail(id){
-  const d=items.find(x=>x.id===id);if(!d)return;openId=id;
+  const d=items.find(x=>x.id===id);if(!d)return;openId=id;lastDetail=id;
   const imdb=/^tt\d{6,9}$/.test(d.imdb||'')?`https://www.imdb.com/title/${d.imdb}/`:`https://www.imdb.com/find/?q=${encodeURIComponent(d.title+' '+(d.year||''))}`;
   const meta=[d.year,d.cert,hm(d.runtime),d.rating?('TMDB '+d.rating+'/10'):'',...(d.genres||[])].filter(Boolean);
   const bks=[d.backdrop,...(d.backs||[])].filter(Boolean);
@@ -500,17 +548,22 @@ function openDetail(id){
    ${(d.cast||[]).length?`<div><h3>Cast</h3><div class="castrow">${d.cast.map(c=>`<div class="person"><div class="face" style="${img(c.profile,'w185')?`background-image:url('${esc(img(c.profile,'w185'))}')`:''}"></div><b>${esc(c.name)}</b><span>${esc(c.character)}</span></div>`).join('')}</div></div>`:''}
    <div><h3>Trivia</h3>${(d.trivia||[]).length?`<ul class="trivia">${d.trivia.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="note">No trivia found for this one yet.</p>'}
    <p class="note">${d.wiki&&d.wiki.startsWith('https://')?`From <a href="${esc(d.wiki)}" target="_blank" rel="noopener">Wikipedia</a>. `:''}<button class="b3" id="tTriv" style="min-height:36px;margin-top:6px">Refresh trivia</button></p></div>
-   <div><h3>Notes</h3><textarea id="notes" placeholder="Who lent it, favorite scene, which edition…">${esc(d.notes||'')}</textarea></div>
+   <div><h3>My rating</h3>
+    <div class="stars" role="radiogroup" aria-label="My rating">${[1,2,3,4,5].map(n=>`<button class="star-b${(d.stars||0)>=n?' on':''}" data-stars="${n}" role="radio" aria-checked="${d.stars===n}" aria-label="${n} star${n>1?'s':''}">★</button>`).join('')}${d.stars?'<button class="clearstars" data-stars="0">Clear</button>':''}</div>
+    <textarea id="review" placeholder="What did you think? Favorite scene, best line…" style="margin-top:10px">${esc(d.review||'')}</textarea></div>
+   <div><h3>Notes</h3><textarea id="notes" placeholder="Who lent it, which edition…">${esc(d.notes||'')}</textarea></div>
    <div class="acts">
     <button class="toggle${owns(d)?' on':''}" id="tHave" aria-pressed="${owns(d)}">${owns(d)?'✓ I have it':'I have it'}</button>
     <button class="toggle${d.watched?' on':''}" id="tWatch" aria-pressed="${!!d.watched}">${d.watched?'✓ Watched':'Watched'}</button>
     <button class="b2" id="tFav">${d.fav?'Remove favorite':'Make favorite'}</button>
+    ${d.trailer?`<button class="b1" data-trailer="${esc(d.trailer)}">▶ Watch trailer</button>`:''}
     <a class="imdb" href="${esc(imdb)}" target="_blank" rel="noopener">Open on IMDb</a>
     <button class="b3" id="tDel">Remove from shelf</button>
    </div>
    ${d.upc?`<p class="note">Barcode ${esc(d.upc)}</p>`:''}
   </div>`;
   openSheet();
+  ensureTrailer(d);
 }
 
 /* ---------- settings & backup ---------- */
@@ -547,6 +600,9 @@ $('#sheet').addEventListener('click',async e=>{
   if(t.id==='sheet'||t.closest('[data-x]'))return closeSheet();
   if(t.id==='torch'){const v=$('#vid'),tr=v&&v.srcObject&&v.srcObject.getVideoTracks()[0];if(tr){const on=t.dataset.on!=='1';tr.applyConstraints({advanced:[{torch:on}]}).catch(()=>{});t.dataset.on=on?'1':'';t.textContent=on?'Flashlight off':'Flashlight'}return}
   if(t.id==='scanAgain'){const b=$('#scanTitle');if(b)b.hidden=true;scanMsg('Hold the barcode inside the box, about a hand\'s length away.');startCamera();return}
+  const tr=t.closest('[data-trailer]');if(tr){const dd=items.find(x=>x.id===openId);return playTrailer(tr.dataset.trailer,dd?dd.title+' trailer':'Trailer')}
+  if(t.closest('[data-back]')){const id=lastDetail;return id?openDetail(id):closeSheet()}
+  const mn=t.closest('[data-night]');if(mn)return nightAct(mn.dataset.night);
   const pv=t.closest('[data-prev]');if(pv)return openPreview(pv.dataset.prev);
   const op=t.closest('[data-open]');if(op)return openDetail(op.dataset.open);
   const pick=t.closest('[data-pick]');if(pick)return addMovie(pick.dataset.pick,$('#panel').dataset.upc||'',{own:pick.dataset.own!=='0',watched:pick.dataset.watched==='1'});
@@ -558,6 +614,7 @@ $('#sheet').addEventListener('click',async e=>{
   const gp=t.closest('[data-poster]');
   if(gp){d.pinned=gp.dataset.poster;shuffled[d.id]=d.pinned;save();render();openDetail(d.id);return}
   if(t.id==='tShuffle'){delete d.pinned;delete shuffled[d.id];save();render();openDetail(d.id);return}
+  const sb=t.closest('[data-stars]');if(sb){const n=Number(sb.dataset.stars);d.stars=n||undefined;d.ratedAt=Date.now();if(n&&!d.watched)d.watched=true;save();render();openDetail(d.id);status(n?`Rated ${d.title} ${n} star${n>1?'s':''}.`:'Rating cleared.');return}
   if(t.id==='tWatch'){d.watched=!d.watched;save();render();openDetail(d.id)}
   if(t.id==='tHave'){d.own=!owns(d);save();render();openDetail(d.id);status(d.own?`${d.title} is in the collection.`:`${d.title} moved to don't have yet.`)}
   if(t.id==='tFav'){d.fav=!d.fav;save();render();openDetail(d.id)}
@@ -576,6 +633,7 @@ $('#sheet').addEventListener('submit',e=>{
 });
 $('#sheet').addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='review'&&openId){const d=items.find(x=>x.id===openId);if(d){d.review=t.value.slice(0,4000);save()}}
   if(t.id==='notes'&&openId){const d=items.find(x=>x.id===openId);if(d){d.notes=t.value.slice(0,2000);save()}}
   if(t.id==='fCode'&&t.files[0])codeFromPhoto(t.files[0]);
   if(t.id==='fImport'&&t.files[0]){
@@ -609,10 +667,66 @@ function startMarquee(){
   if(mqList.length>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)mqTimer=setInterval(()=>{mqI=(mqI+1)%mqList.length;show()},9000);
 }
 $('#nowShowing').addEventListener('click',e=>{const id=e.currentTarget.dataset.id;items.some(x=>x.id===id)?openDetail(id):openPreview(id)});
-$('#bSurprise').addEventListener('click',()=>{
-  const pool=items.filter(d=>!d.watched);const from=pool.length?pool:items;
-  const d=from[Math.floor(Math.random()*from.length)];if(d){status(pool.length?'Tonight\'s pick, something you haven\'t watched yet:':'Tonight\'s pick:');openDetail(d.id)}
-});
+/* movie night picker */
+const night={genre:'',time:'any',unwatched:true,own:true};
+function nightPool(){
+  return items.filter(d=>{
+    if(night.own&&!owns(d))return false;
+    if(night.unwatched&&d.watched)return false;
+    if(night.genre&&!(d.genres||[]).includes(night.genre))return false;
+    if(night.time==='90'&&!(d.runtime&&d.runtime<=95))return false;
+    if(night.time==='120'&&!(d.runtime&&d.runtime<=125))return false;
+    return true;
+  });
+}
+function openNight(){
+  const g=[...new Set(items.flatMap(d=>d.genres||[]))].sort();
+  const chip=(k,v,label)=>`<button class="chip" data-night="${k}:${esc(v)}" aria-pressed="${night[k]===v}">${esc(label)}</button>`;
+  const n=nightPool().length;
+  $('#panel').innerHTML=`<div class="small"><button class="close" data-x>Close</button><h2>Movie night</h2>
+  <p class="note" style="margin:0 0 6px">What are you in the mood for?</p>
+  <div class="chips">${chip('genre','','Anything')}${g.map(x=>chip('genre',x,x)).join('')}</div>
+  <p class="note" style="margin:14px 0 6px">How much time do you have?</p>
+  <div class="chips">${chip('time','90','Under 90 min')}${chip('time','120','Under 2 hours')}${chip('time','any','All night')}</div>
+  <div class="chips" style="margin-top:14px">
+   <button class="chip" data-night="unwatched:${!night.unwatched}" aria-pressed="${night.unwatched}">Only ones I haven't watched</button>
+   <button class="chip" data-night="own:${!night.own}" aria-pressed="${night.own}">Only ones I have</button></div>
+  <div class="spin"><div class="reel" id="reel"></div></div>
+  <p class="note" id="nightNote">${n?`${n} movie${n>1?'s':''} to choose from.`:'Nothing fits all of that. Loosen a filter.'}</p>
+  <div class="acts"><button class="b2" data-night="go:1" ${n?'':'disabled'}>Spin</button></div></div>`;
+  openSheet();
+}
+let spinning=false;
+function nightAct(v){
+  const i=v.indexOf(':'),k=v.slice(0,i),val=v.slice(i+1);
+  if(k==='genre'||k==='time'){night[k]=val;return openNight()}
+  if(k==='unwatched'||k==='own'){night[k]=val==='true';return openNight()}
+  if(k==='open')return openDetail(val);
+  if(k==='go'&&!spinning){
+    const pool=nightPool();if(!pool.length)return;
+    const pick=pool[Math.floor(Math.random()*pool.length)];
+    const reel=$('#reel');spinning=true;
+    const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const steps=reduce?1:Math.min(18,6+pool.length*2);let n=0;
+    const show=d=>{reel.innerHTML=`<div class="rcard">${coverHTML(d,'w342')}</div>`};
+    const tick=()=>{
+      n++;
+      if(n<steps){show(pool[Math.floor(Math.random()*pool.length)]);setTimeout(tick,40+n*n*1.6);return}
+      show(pick);spinning=false;try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}
+      $('#nightNote').innerHTML=`Tonight: <b>${esc(pick.title)}</b>${pick.year?' ('+esc(pick.year)+')':''}${pick.runtime?' · '+esc(hm(pick.runtime)):''}`;
+      $('#panel .acts').innerHTML=`<button class="b1" data-night="open:${esc(pick.id)}">Let's watch it</button><button class="b2" data-night="go:1">Spin again</button>`;
+    };
+    tick();
+  }
+}
+$('#bSurprise').addEventListener('click',openNight);
+
+/* install as an app */
+let installEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('#bInstall').hidden=false});
+window.addEventListener('appinstalled',()=>{$('#bInstall').hidden=true;status('Installed! Look for the Emporium icon on your home screen.')});
+$('#bInstall').addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;$('#bInstall').hidden=true});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* discover: trending movies and stars, fresh every visit */
 let trend=[];
@@ -650,6 +764,7 @@ async function openStar(id){
     status('');showPicker(p.name,res,'',p.name+"'s best-known movies",true);
   }catch(e){status('')}
 }
+$('#topTen').addEventListener('click',e=>{const b=e.target.closest('[data-mine]');if(b)openDetail(b.dataset.mine)});
 $('#discover').addEventListener('click',e=>{
   const t=e.target.closest('[data-prev]');if(t)return openPreview(t.dataset.prev);
   const s=e.target.closest('[data-star]');if(s)return openStar(s.dataset.star);

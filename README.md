@@ -9,6 +9,10 @@ Live at: https://milowerx-media.github.io/meginator_Dvd/
 - **Add movies three ways:** live barcode scanning with the phone camera (or a barcode photo, or typing the numbers), reading the title off a cover photo, or typing a title.
 - **Real posters and photos** from TMDB, with backdrops and cast headshots.
 - **Fresh every visit:** each movie shows a different alternate poster each time the app opens, and the header rotates through big stills from the collection.
+- **Movie night picker:** choose a mood and how much time you have, then spin for a pick from your own shelf.
+- **My rating and review:** 1 to 5 stars and a written review for each movie, with a "Meg's top 10" row on the main page.
+- **Trailers:** watch a movie's trailer right inside the app.
+- **Install as an app:** add it to the home screen. It opens full-screen and still shows the collection with no signal.
 - **Trending this week and Stars of the week:** the main page shows trending movie posters and popular actors, reshuffled every visit. Tap a star to see their best-known movies, or tap a poster to add it to the shelf.
 - **Poster gallery:** browse every poster for a movie and pin a favorite.
 - **Trivia** pulled from the movie's Wikipedia article (production, casting, filming, box office).
@@ -36,6 +40,7 @@ The key is saved in that browser only, so it's a one-time step per phone or comp
 ## Files
 
 - `index.html`: the whole app
+- `manifest.json`, `sw.js`, `icon-*.png`: let it install as an app and work offline
 - `.nojekyll`: tells GitHub Pages to serve the files as-is
 
 ## Credits
