@@ -13,7 +13,8 @@ Live at: https://milowerx-media.github.io/meginator_Dvd/
 - **Poster gallery:** browse every poster for a movie and pin a favorite.
 - **Trivia** pulled from the movie's Wikipedia article (production, casting, filming, box office).
 - **Open on IMDb** link for every movie.
-- Search, genre filter, sorting, favorites, watched/unwatched, notes and a "Surprise me" random pick.
+- **I have it / Watched:** mark each movie as owned, watched, or both. From Trending and Stars she can add a movie as "I have it", "Watched it, don't own it" or "Want it".
+- Search, genre filter, a Show filter (I have it, don't have it yet, watched, not watched), sorting, favorites, notes and a "Surprise me" random pick.
 - **Backup:** export and import the collection as a JSON file.
 
 ## Setup

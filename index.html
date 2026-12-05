@@ -50,6 +50,10 @@ a{color:inherit}
 .star b{display:block;font-size:14px;line-height:1.2}
 .star span{font-size:12px;color:var(--mute);display:block;line-height:1.3}
 .onshelf{position:absolute;left:6px;bottom:6px;background:var(--mustard);color:#1f2a26;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
+.toggle{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.toggle.on{background:var(--sage);border-color:var(--sage);color:#fff}
+.badge.want{left:8px;right:auto;background:var(--clay);color:#fff}
+.tools select#show{min-width:0}
 .toprow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
 .count{background:#f6f1ea;color:var(--forest);border-radius:999px;padding:4px 14px;font-weight:700}
 .ghost{background:transparent;color:#f6f1ea;border:2px solid #f6f1ea66;min-height:36px;padding:0 14px;font-size:14px}
@@ -171,7 +175,7 @@ footer{color:var(--mute);font-size:13px}
   <select id="genre" aria-label="Genre"><option value="">All genres</option></select>
   <select id="sort" aria-label="Sort"><option value="added">Newest first</option><option value="title">A to Z</option><option value="year">By year</option><option value="rating">Top rated</option></select>
   <button class="chip" id="favOnly" aria-pressed="false">Favorites</button>
-  <button class="chip" id="unwatched" aria-pressed="false">Not watched yet</button>
+  <select id="show" aria-label="Show"><option value="">Everything</option><option value="have">I have it</option><option value="want">Don't have it yet</option><option value="watched">Watched</option><option value="unwatched">Not watched yet</option></select>
 </section>
 
 <section class="band shelf" id="shelf" aria-label="Collection"></section>
@@ -191,7 +195,8 @@ const IMG='https://image.tmdb.org/t/p/';
 const img=(p,size)=>p&&/^\/[\w.-]+$/.test(p)?IMG+size+p:'';
 const LS='dvdshelf.v1',LSK='dvdshelf.tmdbkey';
 let items=[],openId=null,reader=null;
-const st={q:'',genre:'',sort:'added',fav:false,unw:false};
+const st={q:'',genre:'',sort:'added',fav:false,show:''};
+const owns=d=>d.own!==false;
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 
@@ -282,13 +287,13 @@ async function trivia(m){
 }
 
 /* ---------- adding ---------- */
-async function addMovie(tmdbId,upc){
+async function addMovie(tmdbId,upc,opts={}){
   if(items.some(x=>x.id===String(tmdbId))){closeSheet();status('That one is already on the shelf.');openDetail(String(tmdbId));return}
   status('Getting the details…');
   try{
     const m=await details(tmdbId);
     let tv={facts:[],wiki:''};try{status('Digging up trivia…');tv=await trivia(m)}catch(e){}
-    const d=Object.assign(m,{trivia:tv.facts,wiki:tv.wiki,upc:upc||'',addedAt:Date.now(),watched:false,fav:false,notes:''});
+    const d=Object.assign(m,{trivia:tv.facts,wiki:tv.wiki,upc:upc||'',addedAt:Date.now(),watched:!!opts.watched,own:opts.own!==false,fav:false,notes:''});
     items.push(d);save();render();startMarquee();closeSheet();status(`Added ${d.title}${d.year?' ('+d.year+')':''}.`);openDetail(d.id);
   }catch(e){status(e.message||'Could not add that movie.',true)}
 }
@@ -297,11 +302,11 @@ async function findAndPick(query,upc,heading){
   try{const res=await searchMovies(query);status('');showPicker(query,res,upc,heading)}
   catch(e){status(e.message||'Search failed.',true)}
 }
-function showPicker(query,res,upc,heading){
+function showPicker(query,res,upc,heading,preview){
   $('#panel').innerHTML=`<div class="small"><button class="close" data-x>Close</button>
   <h2>${esc(heading||'Which one is it?')}</h2>
   <form class="searchrow" id="pickForm"><input class="field" id="pickQ" value="${esc(query)}" aria-label="Search"><button class="b1">Search</button></form>
-  <div class="results">${res.length?res.slice(0,10).map(r=>`<button class="res" data-pick="${esc(r.id)}"><div class="cover">${img(r.poster_path,'w92')?`<img alt="" src="${esc(img(r.poster_path,'w92'))}">`:'<div class="ph"></div>'}</div><div><b>${esc(r.title)}</b><span>${esc((r.release_date||'').slice(0,4)||'Year unknown')}${r.original_title&&r.original_title!==r.title?' · '+esc(r.original_title):''}</span></div></button>`).join(''):'<p class="note">No matches. Try a shorter title, or add the year like "Heat 1995".</p>'}</div></div>`;
+  <div class="results">${res.length?res.slice(0,10).map(r=>`<button class="res" ${preview?'data-prev':'data-pick'}="${esc(r.id)}"><div class="cover">${img(r.poster_path,'w92')?`<img alt="" src="${esc(img(r.poster_path,'w92'))}">`:'<div class="ph"></div>'}</div><div><b>${esc(r.title)}</b><span>${esc((r.release_date||'').slice(0,4)||'Year unknown')}${r.original_title&&r.original_title!==r.title?' · '+esc(r.original_title):''}</span></div></button>`).join(''):'<p class="note">No matches. Try a shorter title, or add the year like "Heat 1995".</p>'}</div></div>`;
   $('#panel').dataset.upc=upc||'';
   openSheet();
 }
@@ -451,7 +456,7 @@ function posterOf(d){
 }
 function coverHTML(d,size,badge){
   const src=img(posterOf(d),size||'w342');
-  return `<div class="cover">${src?`<img alt="" loading="lazy" src="${esc(src)}">`:`<div class="ph">${esc(d.title)}</div>`}${badge&&d.fav?'<span class="badge">Fave</span>':''}</div>`;
+  return `<div class="cover">${src?`<img alt="" loading="lazy" src="${esc(src)}">`:`<div class="ph">${esc(d.title)}</div>`}${badge&&d.fav?'<span class="badge">Fave</span>':''}${badge&&!owns(d)?'<span class="badge want">Don\'t have</span>':''}</div>`;
 }
 function render(){
   const g=new Set();items.forEach(d=>(d.genres||[]).forEach(x=>g.add(x)));
@@ -459,13 +464,15 @@ function render(){
   sel.innerHTML='<option value="">All genres</option>'+[...g].sort().map(x=>`<option${x===st.genre?' selected':''}>${esc(x)}</option>`).join('');
   const q=st.q.toLowerCase();
   const list=items.filter(d=>{
-    if(st.fav&&!d.fav)return false;if(st.unw&&d.watched)return false;
+    if(st.fav&&!d.fav)return false;
+    if(st.show==='have'&&!owns(d))return false;if(st.show==='want'&&owns(d))return false;if(st.show==='watched'&&!d.watched)return false;if(st.show==='unwatched'&&d.watched)return false;
     if(st.genre&&!(d.genres||[]).includes(st.genre))return false;
     return !q||[d.title,d.director,(d.cast||[]).map(c=>c.name).join(' ')].join(' ').toLowerCase().includes(q);
   });
   const by={title:(a,b)=>a.title.localeCompare(b.title),year:(a,b)=>(a.year||'').localeCompare(b.year||''),rating:(a,b)=>(b.rating||0)-(a.rating||0),added:(a,b)=>(b.addedAt||0)-(a.addedAt||0)};
   list.sort(by[st.sort]);
-  $('#count').textContent=items.length===1?'1 movie on the shelf':items.length+' movies on the shelf';
+  const nh=items.filter(owns).length,nw=items.filter(d=>d.watched).length;
+  $('#count').textContent=`${nh} in the collection · ${nw} watched`+(items.length>nh?` · ${items.length-nh} not owned`:'');
   const sh=$('#shelf');
   if(!items.length){sh.innerHTML='<div class="empty"><h2>The shelf is empty</h2><p>Scan a barcode, snap a cover, or type a title to add the first DVD.</p></div>';return}
   if(!list.length){sh.innerHTML='<div class="empty"><p>Nothing matches. Try a different search or filter.</p></div>';return}
@@ -495,7 +502,8 @@ function openDetail(id){
    <p class="note">${d.wiki&&d.wiki.startsWith('https://')?`From <a href="${esc(d.wiki)}" target="_blank" rel="noopener">Wikipedia</a>. `:''}<button class="b3" id="tTriv" style="min-height:36px;margin-top:6px">Refresh trivia</button></p></div>
    <div><h3>Notes</h3><textarea id="notes" placeholder="Who lent it, favorite scene, which edition…">${esc(d.notes||'')}</textarea></div>
    <div class="acts">
-    <button class="b1" id="tWatch">${d.watched?'Mark not watched':'Mark watched'}</button>
+    <button class="toggle${owns(d)?' on':''}" id="tHave" aria-pressed="${owns(d)}">${owns(d)?'✓ I have it':'I have it'}</button>
+    <button class="toggle${d.watched?' on':''}" id="tWatch" aria-pressed="${!!d.watched}">${d.watched?'✓ Watched':'Watched'}</button>
     <button class="b2" id="tFav">${d.fav?'Remove favorite':'Make favorite'}</button>
     <a class="imdb" href="${esc(imdb)}" target="_blank" rel="noopener">Open on IMDb</a>
     <button class="b3" id="tDel">Remove from shelf</button>
@@ -531,7 +539,7 @@ $('#q').addEventListener('input',e=>{st.q=e.target.value;render()});
 $('#genre').addEventListener('change',e=>{st.genre=e.target.value;render()});
 $('#sort').addEventListener('change',e=>{st.sort=e.target.value;render()});
 $('#favOnly').addEventListener('click',e=>{st.fav=!st.fav;e.currentTarget.setAttribute('aria-pressed',st.fav);render()});
-$('#unwatched').addEventListener('click',e=>{st.unw=!st.unw;e.currentTarget.setAttribute('aria-pressed',st.unw);render()});
+$('#show').addEventListener('change',e=>{st.show=e.target.value;render()});
 $('#shelf').addEventListener('click',e=>{const b=e.target.closest('.case');if(b)openDetail(b.dataset.id)});
 
 $('#sheet').addEventListener('click',async e=>{
@@ -539,8 +547,9 @@ $('#sheet').addEventListener('click',async e=>{
   if(t.id==='sheet'||t.closest('[data-x]'))return closeSheet();
   if(t.id==='torch'){const v=$('#vid'),tr=v&&v.srcObject&&v.srcObject.getVideoTracks()[0];if(tr){const on=t.dataset.on!=='1';tr.applyConstraints({advanced:[{torch:on}]}).catch(()=>{});t.dataset.on=on?'1':'';t.textContent=on?'Flashlight off':'Flashlight'}return}
   if(t.id==='scanAgain'){const b=$('#scanTitle');if(b)b.hidden=true;scanMsg('Hold the barcode inside the box, about a hand\'s length away.');startCamera();return}
+  const pv=t.closest('[data-prev]');if(pv)return openPreview(pv.dataset.prev);
   const op=t.closest('[data-open]');if(op)return openDetail(op.dataset.open);
-  const pick=t.closest('[data-pick]');if(pick)return addMovie(pick.dataset.pick,$('#panel').dataset.upc||'');
+  const pick=t.closest('[data-pick]');if(pick)return addMovie(pick.dataset.pick,$('#panel').dataset.upc||'',{own:pick.dataset.own!=='0',watched:pick.dataset.watched==='1'});
   if(t.id==='bExport'){
     const blob=new Blob([JSON.stringify({app:'dvdshelf',v:1,items},null,1)],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dvd-emporium-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return;
@@ -550,6 +559,7 @@ $('#sheet').addEventListener('click',async e=>{
   if(gp){d.pinned=gp.dataset.poster;shuffled[d.id]=d.pinned;save();render();openDetail(d.id);return}
   if(t.id==='tShuffle'){delete d.pinned;delete shuffled[d.id];save();render();openDetail(d.id);return}
   if(t.id==='tWatch'){d.watched=!d.watched;save();render();openDetail(d.id)}
+  if(t.id==='tHave'){d.own=!owns(d);save();render();openDetail(d.id);status(d.own?`${d.title} is in the collection.`:`${d.title} moved to don't have yet.`)}
   if(t.id==='tFav'){d.fav=!d.fav;save();render();openDetail(d.id)}
   if(t.id==='tTriv'){t.textContent='Looking…';try{const tv=await trivia(d);d.trivia=tv.facts;d.wiki=tv.wiki;save()}catch(err){}openDetail(d.id)}
   if(t.id==='tDel'){
@@ -628,7 +638,7 @@ async function openPreview(id){
   <div class="hero" style="${bd?`background-image:url('${esc(bd)}')`:''}"><div class="hgrid"><div class="cover">${img(r.poster_path,'w342')?`<img alt="" src="${esc(img(r.poster_path,'w342'))}">`:''}</div><div>
   <h2>${esc(r.title)}</h2><div class="meta">${[(r.release_date||'').slice(0,4),r.vote_average?('TMDB '+Math.round(r.vote_average*10)/10+'/10'):''].filter(Boolean).map(m=>`<span>${esc(m)}</span>`).join('')}</div>
   <p>${esc(r.overview||'')}</p>
-  <div class="acts">${on?`<button class="b2" data-open="${esc(r.id)}">Open on my shelf</button>`:`<button class="b2" data-pick="${esc(r.id)}">I own this, add it to my shelf</button>`}</div></div></div></div>`;
+  <div class="acts">${on?`<button class="b2" data-open="${esc(r.id)}">Open on my shelf</button>`:`<button class="b2" data-pick="${esc(r.id)}">I have it</button><button class="b1" data-pick="${esc(r.id)}" data-own="0" data-watched="1">Watched it, don't own it</button><button class="b3" data-pick="${esc(r.id)}" data-own="0" style="border-color:#f6f1ea;color:#f6f1ea">Want it</button>`}</div></div></div></div>`;
   $('#panel').dataset.upc='';openSheet();
 }
 async function openStar(id){
@@ -637,7 +647,7 @@ async function openStar(id){
   try{
     const c=await tmdb('/person/'+id+'/movie_credits');
     const res=(c.cast||[]).filter(m=>m.poster_path).sort((a,b)=>(b.vote_count||0)-(a.vote_count||0)).slice(0,10);
-    status('');showPicker(p.name,res,'',p.name+"'s best-known movies");
+    status('');showPicker(p.name,res,'',p.name+"'s best-known movies",true);
   }catch(e){status('')}
 }
 $('#discover').addEventListener('click',e=>{
