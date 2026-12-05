@@ -38,6 +38,18 @@ a{color:inherit}
 .gal{flex:none;width:92px;padding:0;border-radius:8px;overflow:hidden;background:var(--soft);min-height:0;border:3px solid transparent;scroll-snap-align:start}
 .gal img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover}
 .gal.on{border-color:var(--mustard)}
+.discover{padding-bottom:0}
+.discover h2{font-size:26px;margin:6px 0 12px}
+.strip{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;margin-bottom:10px}
+.tcard{flex:none;width:128px;scroll-snap-align:start;background:none;padding:0;color:var(--ink);text-align:left;font-weight:400;min-height:0;border-radius:6px}
+.tcard .cover{box-shadow:0 6px 12px #1f2a2626}
+.tcard b{display:block;font-size:14px;line-height:1.25;margin-top:6px}
+.tcard span{font-size:13px;color:var(--mute)}
+.star{flex:none;width:104px;scroll-snap-align:start;background:none;padding:0;color:var(--ink);text-align:center;font-weight:400;min-height:0}
+.star .face{width:96px;height:96px;margin:0 auto 6px;border-radius:50%;background:var(--soft) center 20%/cover;box-shadow:0 4px 10px #1f2a2626}
+.star b{display:block;font-size:14px;line-height:1.2}
+.star span{font-size:12px;color:var(--mute);display:block;line-height:1.3}
+.onshelf{position:absolute;left:6px;bottom:6px;background:var(--mustard);color:#1f2a26;border-radius:999px;padding:1px 8px;font-size:12px;font-weight:700}
 .toprow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
 .count{background:#f6f1ea;color:var(--forest);border-radius:999px;padding:4px 14px;font-weight:700}
 .ghost{background:transparent;color:#f6f1ea;border:2px solid #f6f1ea66;min-height:36px;padding:0 14px;font-size:14px}
@@ -146,6 +158,13 @@ footer{color:var(--mute);font-size:13px}
   <input type="file" id="fCover" accept="image/*" capture="environment" hidden>
 </section>
 <div class="band" style="padding-block:0"><p class="status" id="status" role="status"></p></div>
+
+<section class="band discover" id="discover" hidden aria-label="Discover">
+  <h2>Trending this week</h2>
+  <div class="strip" id="trendRow"></div>
+  <h2>Stars of the week</h2>
+  <div class="strip" id="starRow"></div>
+</section>
 
 <section class="band tools" aria-label="Find on the shelf">
   <input id="q" type="search" placeholder="Search titles, actors, directors">
@@ -435,6 +454,7 @@ $('#shelf').addEventListener('click',e=>{const b=e.target.closest('.case');if(b)
 $('#sheet').addEventListener('click',async e=>{
   const t=e.target;
   if(t.id==='sheet'||t.closest('[data-x]'))return closeSheet();
+  const op=t.closest('[data-open]');if(op)return openDetail(op.dataset.open);
   const pick=t.closest('[data-pick]');if(pick)return addMovie(pick.dataset.pick,$('#panel').dataset.upc||'');
   if(t.id==='bExport'){
     const blob=new Blob([JSON.stringify({app:'dvdshelf',v:1,items},null,1)],{type:'application/json'});
@@ -456,7 +476,7 @@ $('#sheet').addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
   if(f.id==='pickForm'){const q=$('#pickQ').value.trim();if(q)findAndPick(q,$('#panel').dataset.upc||'')}
   if(f.id==='manualCode'){const c=$('#codeIn').value.replace(/\D/g,'');if(c.length>=8){stopScanner();lookupUPC(c)}}
-  if(f.id==='keyForm'){const k=$('#keyIn').value.trim();if(!k){$('#setNote').textContent='Paste the key first.';return}set(LSK,k);$('#setNote').textContent='Saved! You are all set.';status(items.length?'All set.':'All set. Add your first DVD!');refreshArt();setTimeout(closeSheet,900)}
+  if(f.id==='keyForm'){const k=$('#keyIn').value.trim();if(!k){$('#setNote').textContent='Paste the key first.';return}set(LSK,k);$('#setNote').textContent='Saved! You are all set.';status(items.length?'All set.':'All set. Add your first DVD!');refreshArt();loadDiscover();setTimeout(closeSheet,900)}
 });
 $('#sheet').addEventListener('change',e=>{
   const t=e.target;
@@ -477,6 +497,7 @@ let mqTimer=null,mqList=[],mqI=0;
 function startMarquee(){
   clearInterval(mqTimer);
   const pool=[];items.forEach(d=>[d.backdrop,...(d.backs||[]).slice(0,3)].filter(Boolean).forEach(p=>pool.push({p,id:d.id,title:d.title})));
+  if(pool.length<4)trend.forEach(r=>{if(r.backdrop_path)pool.push({p:r.backdrop_path,id:String(r.id),title:r.title,tr:1})});
   $('#bSurprise').hidden=!items.length;
   if(!pool.length){$('#top').classList.remove('lit');$('#marquee').innerHTML='';$('#nowShowing').hidden=true;return}
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
@@ -485,18 +506,59 @@ function startMarquee(){
   $('#top').classList.add('lit');
   const show=()=>{
     const im=$('#marquee').children;[...im].forEach((e,k)=>e.classList.toggle('on',k===mqI));
-    const ns=$('#nowShowing');ns.hidden=false;ns.textContent='Now showing: '+mqList[mqI].title;ns.dataset.id=mqList[mqI].id;
+    const ns=$('#nowShowing');ns.hidden=false;ns.textContent=(mqList[mqI].tr?'Trending: ':'Now showing: ')+mqList[mqI].title;ns.dataset.id=mqList[mqI].id;
   };
   show();
   if(mqList.length>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)mqTimer=setInterval(()=>{mqI=(mqI+1)%mqList.length;show()},9000);
 }
-$('#nowShowing').addEventListener('click',e=>openDetail(e.currentTarget.dataset.id));
+$('#nowShowing').addEventListener('click',e=>{const id=e.currentTarget.dataset.id;items.some(x=>x.id===id)?openDetail(id):openPreview(id)});
 $('#bSurprise').addEventListener('click',()=>{
   const pool=items.filter(d=>!d.watched);const from=pool.length?pool:items;
   const d=from[Math.floor(Math.random()*from.length)];if(d){status(pool.length?'Tonight\'s pick, something you haven\'t watched yet:':'Tonight\'s pick:');openDetail(d.id)}
 });
 
-load();render();startMarquee();refreshArt();
+/* discover: trending movies and stars, fresh every visit */
+let trend=[];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+async function loadDiscover(){
+  if(!get(LSK))return;
+  try{
+    const [mv,pp]=await Promise.all([tmdb('/trending/movie/week',{page:1+Math.floor(Math.random()*2)}),tmdb('/trending/person/week')]);
+    trend=shuffle((mv.results||[]).filter(r=>r.poster_path));
+    const stars=shuffle((pp.results||[]).filter(p=>p.profile_path&&p.known_for_department==='Acting'));
+    $('#trendRow').innerHTML=trend.map(r=>`<button class="tcard" data-prev="${esc(r.id)}"><div class="cover"><img alt="" loading="lazy" src="${esc(img(r.poster_path,'w185'))}">${items.some(x=>x.id===String(r.id))?'<span class="onshelf">On your shelf</span>':''}</div><b>${esc(r.title)}</b><span>${esc((r.release_date||'').slice(0,4))}</span></button>`).join('');
+    $('#starRow').innerHTML=stars.map(p=>`<button class="star" data-star="${esc(p.id)}"><div class="face" style="background-image:url('${esc(img(p.profile_path,'w185'))}')"></div><b>${esc(p.name)}</b><span>${esc((p.known_for||[]).map(k=>k.title||k.name).filter(Boolean).slice(0,2).join(', '))}</span></button>`).join('');
+    window._stars=stars;
+    $('#discover').hidden=false;
+    startMarquee();
+  }catch(e){}
+}
+async function openPreview(id){
+  let r=trend.find(x=>String(x.id)===String(id));
+  try{if(!r)r=await tmdb('/movie/'+id)}catch(e){return}
+  const bd=img(r.backdrop_path,'w1280'),on=items.some(x=>x.id===String(r.id));
+  $('#panel').innerHTML=`<button class="close" data-x>Close</button>
+  <div class="hero" style="${bd?`background-image:url('${esc(bd)}')`:''}"><div class="hgrid"><div class="cover">${img(r.poster_path,'w342')?`<img alt="" src="${esc(img(r.poster_path,'w342'))}">`:''}</div><div>
+  <h2>${esc(r.title)}</h2><div class="meta">${[(r.release_date||'').slice(0,4),r.vote_average?('TMDB '+Math.round(r.vote_average*10)/10+'/10'):''].filter(Boolean).map(m=>`<span>${esc(m)}</span>`).join('')}</div>
+  <p>${esc(r.overview||'')}</p>
+  <div class="acts">${on?`<button class="b2" data-open="${esc(r.id)}">Open on my shelf</button>`:`<button class="b2" data-pick="${esc(r.id)}">I own this, add it to my shelf</button>`}</div></div></div></div>`;
+  $('#panel').dataset.upc='';openSheet();
+}
+async function openStar(id){
+  const p=(window._stars||[]).find(x=>String(x.id)===String(id));if(!p)return;
+  status('Finding '+p.name+' movies…');
+  try{
+    const c=await tmdb('/person/'+id+'/movie_credits');
+    const res=(c.cast||[]).filter(m=>m.poster_path).sort((a,b)=>(b.vote_count||0)-(a.vote_count||0)).slice(0,10);
+    status('');showPicker(p.name,res,'',p.name+"'s best-known movies");
+  }catch(e){status('')}
+}
+$('#discover').addEventListener('click',e=>{
+  const t=e.target.closest('[data-prev]');if(t)return openPreview(t.dataset.prev);
+  const s=e.target.closest('[data-star]');if(s)return openStar(s.dataset.star);
+});
+
+load();render();startMarquee();refreshArt();loadDiscover();
 if(!get(LSK)){status('One-time setup: open Settings and paste a free TMDB key so the app can look movies up.');openWelcome()}
 function openWelcome(){
   $('#panel').innerHTML=`<div class="small"><button class="close" data-x>Later</button><h2>Welcome to the Emporium</h2>

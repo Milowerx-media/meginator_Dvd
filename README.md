@@ -9,6 +9,7 @@ Live at: https://milowerx-media.github.io/meginator_Dvd/
 - **Add movies three ways:** live barcode scanning with the phone camera (or a barcode photo, or typing the numbers), reading the title off a cover photo, or typing a title.
 - **Real posters and photos** from TMDB, with backdrops and cast headshots.
 - **Fresh every visit:** each movie shows a different alternate poster each time the app opens, and the header rotates through big stills from the collection.
+- **Trending this week and Stars of the week:** the main page shows trending movie posters and popular actors, reshuffled every visit. Tap a star to see their best-known movies, or tap a poster to add it to the shelf.
 - **Poster gallery:** browse every poster for a movie and pin a favorite.
 - **Trivia** pulled from the movie's Wikipedia article (production, casting, filming, box office).
 - **Open on IMDb** link for every movie.
