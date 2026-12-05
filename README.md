@@ -45,4 +45,4 @@ The key is saved in that browser only, so it's a one-time step per phone or comp
 
 ## Credits
 
-Movie details, posters and photos from [TMDB](https://www.themoviedb.org/). This product uses the TMDB API but is not endorsed or certified by TMDB. Trivia from [Wikipedia](https://en.wikipedia.org/) (CC BY-SA). Barcode lookups by [UPCitemdb](https://www.upcitemdb.com/). Barcode scanning by [ZXing](https://github.com/zxing-js/library), cover reading by [Tesseract.js](https://github.com/naptha/tesseract.js).
+Movie details, posters and photos from [TMDB](https://www.themoviedb.org/). This product uses the TMDB API but is not endorsed or certified by TMDB. Trivia from [Wikipedia](https://en.wikipedia.org/) (CC BY-SA). Barcode lookups by [UPCitemdb](https://www.upcitemdb.com/). Barcode scanning by [barcode-detector](https://github.com/Sec-ant/barcode-detector) and [ZXing](https://github.com/zxing-js/library), cover reading by [Tesseract.js](https://github.com/naptha/tesseract.js).

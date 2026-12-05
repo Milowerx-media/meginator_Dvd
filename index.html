@@ -411,6 +411,13 @@ async function startCamera(){
   const vid=$('#vid');if(!vid)return;
   let native=null;
   try{if('BarcodeDetector' in window){const f=await BarcodeDetector.getSupportedFormats();const want=['ean_13','upc_a','upc_e','ean_8'].filter(x=>f.includes(x));if(want.length)native=new BarcodeDetector({formats:want})}}catch(e){}
+  if(!native&&!window._bdPolyTried){
+    window._bdPolyTried=true;scanMsg('Getting the scanner ready…');
+    try{await loadScript('https://cdn.jsdelivr.net/npm/barcode-detector@2.3.1/dist/iife/side-effects.js')}catch(e){}
+    try{if('BarcodeDetector' in window){native=new BarcodeDetector({formats:['ean_13','upc_a','upc_e','ean_8']});await native.detect(document.createElement('canvas')).catch(()=>{})}}catch(e){native=null}
+    scanMsg("Hold the barcode inside the box, about a hand's length away. If it looks blurry, move back a little and use Zoom.");
+  }else if(!native){try{if('BarcodeDetector' in window)native=new BarcodeDetector({formats:['ean_13','upc_a','upc_e','ean_8']})}catch(e){}}
+  if(!$('#vid'))return;
   if(!native)return startZXing();
   try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})}
   catch(e){scanMsg('Camera is blocked or unavailable. Allow camera access, or use a photo or type the numbers.');return}
@@ -725,7 +732,20 @@ $('#bSurprise').addEventListener('click',openNight);
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('#bInstall').hidden=false});
 window.addEventListener('appinstalled',()=>{$('#bInstall').hidden=true;status('Installed! Look for the Emporium icon on your home screen.')});
-$('#bInstall').addEventListener('click',async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;$('#bInstall').hidden=true});
+$('#bInstall').addEventListener('click',async()=>{if(isIOS&&!installEvt)return iosInstall();if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;$('#bInstall').hidden=true});
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+if(isIOS&&!standalone)$('#bInstall').hidden=false;
+function iosInstall(){
+  $('#panel').innerHTML=`<div class="small"><button class="close" data-x>Close</button><h2>Put it on your home screen</h2>
+  <ol style="padding-left:20px;display:grid;gap:10px;margin:8px 0 14px">
+   <li>Tap the <b>Share</b> button (the square with an arrow pointing up). In Safari it's at the bottom of the screen; in Chrome it's next to the address bar.</li>
+   <li>Scroll down and tap <b>Add to Home Screen</b>.</li>
+   <li>Tap <b>Add</b>. The Emporium icon shows up on your home screen.</li>
+  </ol>
+  <p class="note"><b>Heads up:</b> on iPhone the home screen app keeps its own copy of the collection. If you've already added movies here, tap <b>Settings &amp; backup → Export backup</b> first, then open the new app and use <b>Import backup</b>.</p></div>`;
+  openSheet();
+}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 
 /* discover: trending movies and stars, fresh every visit */
