@@ -82,6 +82,11 @@ a{color:inherit}
 .dots{display:flex;gap:6px;justify-content:center;margin:18px 0 12px}
 .dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
 .dots i.on{background:var(--clay);width:22px;border-radius:99px}
+@media(max-width:600px){.top.lit{padding-top:64px}}
+.modebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:0}
+.modebar span{font-weight:700;color:var(--mute);margin-right:4px}
+.modebar .chip{min-height:40px}
+.modebar .chip[aria-pressed=true]{background:var(--forest);border-color:var(--forest);color:#fff}
 .toprow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
 .count{background:#f6f1ea;color:var(--forest);border-radius:999px;padding:4px 14px;font-weight:700}
 .ghost{background:transparent;color:#f6f1ea;border:2px solid #f6f1ea66;min-height:36px;padding:0 14px;font-size:14px}
@@ -174,7 +179,7 @@ footer{color:var(--mute);font-size:13px}
 <header class="band top" id="top">
   <div class="marquee" id="marquee" aria-hidden="true"></div>
   <h1>Meginator's DVD Emporium</h1>
-  <p>Scan a barcode, snap a cover or type a title, and the movie lands on the shelf with its poster, cast and trivia.</p>
+  <p>Scan a barcode, snap a cover or type a title, and your movie, show or game lands on the shelf with its art, details and trivia.</p>
   <div class="toprow">
     <span class="count" id="count">Loading…</span>
     <button class="ghost" id="bSurprise" hidden>Movie night</button>
@@ -184,7 +189,8 @@ footer{color:var(--mute);font-size:13px}
   <button class="nowshowing" id="nowShowing" hidden></button>
 </header>
 
-<section class="band add" aria-label="Add a DVD">
+<div class="band modebar" role="radiogroup" aria-label="What are you adding?"><span>Adding:</span><button class="chip" data-mode="movie" role="radio">Movies &amp; TV</button><button class="chip" data-mode="game" role="radio">Games</button></div>
+<section class="band add" aria-label="Add to the shelf">
   <button class="a1" id="bScan">Scan the barcode<small>Point the camera at the back of the case</small></button>
   <button class="a2" id="bCover">Photo of the cover<small>Reads the title off the front</small></button>
   <form class="a3" id="typedForm"><span>Type a title</span><div><input id="typed" placeholder="e.g. Spirited Away" autocomplete="off" aria-label="Movie title"><button>Find</button></div></form>
@@ -209,13 +215,14 @@ footer{color:var(--mute);font-size:13px}
   <select id="genre" aria-label="Genre"><option value="">All genres</option></select>
   <select id="sort" aria-label="Sort"><option value="added">Newest first</option><option value="title">A to Z</option><option value="year">By year</option><option value="mine">My rating</option><option value="rating">TMDB rating</option></select>
   <button class="chip" id="favOnly" aria-pressed="false">Favorites</button>
-  <select id="show" aria-label="Show"><option value="">Everything</option><option value="have">I have it</option><option value="want">Don't have it yet</option><option value="watched">Watched</option><option value="unwatched">Not watched yet</option></select>
+  <select id="kindF" aria-label="Type"><option value="">Movies, TV &amp; games</option><option value="movie">Movies</option><option value="tv">TV</option><option value="game">Games</option></select>
+  <select id="show" aria-label="Show"><option value="">Everything</option><option value="have">I have it</option><option value="want">Don't have it yet</option><option value="watched">Watched or played</option><option value="unwatched">Not watched or played yet</option></select>
 </section>
 
 <section class="band shelf" id="shelf" aria-label="Collection"></section>
 
 <footer class="band">
-  Movie details, posters and photos from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. Trivia is drawn from <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA). Barcode lookups by UPCitemdb (through the allorigins.win relay when needed). Your collection is saved in this browser.
+  Movie details, posters and photos from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. Trivia is drawn from <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA). Game data and images from <a href="https://rawg.io/" target="_blank" rel="noopener">RAWG</a>. Barcode lookups by UPCitemdb (through the allorigins.win relay when needed). Your collection is saved in this browser.
 </footer>
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="panel" id="panel"></div></div>
@@ -226,10 +233,21 @@ footer{color:var(--mute);font-size:13px}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const IMG='https://image.tmdb.org/t/p/';
-const img=(p,size)=>p&&/^\/[\w.-]+$/.test(p)?IMG+size+p:'';
+const img=(p,size)=>{
+  if(!p)return'';
+  if(/^\/[\w.-]+$/.test(p))return IMG+size+p;
+  const m=String(p).match(/^https:\/\/media\.rawg\.io\/media\/(?:resize\/\d+\/-\/|crop\/\d+\/\d+\/)?((?:games|screenshots)\/[\w\/.-]+)$/);
+  if(!m)return'';
+  const w=parseInt(String(size).replace(/\D/g,''))||1280,rs=w<=200?200:w<=420?420:w<=640?640:1280;
+  return 'https://media.rawg.io/media/resize/'+rs+'/-/'+m[1];
+};
+const LSG='dvdshelf.rawgkey';
+const isGame=d=>String(d.id).startsWith('game:');
+const PLATFORM_WORDS=/\b(xbox( one| 360| series [xs]( ?\| ?[xs])?)?|playstation ?\d?|ps ?[1-5]|ps vita|psp|nintendo( switch| ds| 3ds| wii u?)?|switch|wii u?|gamecube|3ds|video ?game|game of the year( edition)?|goty)\b/gi;
 const LS='dvdshelf.v1',LSK='dvdshelf.tmdbkey';
 let items=[],openId=null,reader=null;
-const st={q:'',genre:'',sort:'added',fav:false,show:''};
+const st={q:'',genre:'',sort:'added',fav:false,show:'',kind:''};
+let addMode=(()=>{try{return localStorage.getItem('dvdshelf.mode')||'movie'}catch(e){return'movie'}})();
 const owns=d=>d.own!==false;
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
@@ -283,7 +301,7 @@ function pickTrailer(v){
   return list[0]&&score(list[0])>=2?list[0].key:'';
 }
 async function ensureTrailer(d){
-  if(d.trailer!==undefined||!get(LSK))return;
+  if(isGame(d)||d.trailer!==undefined||!get(LSK))return;
   try{const v=await tmdb(apiPath(d)+'/videos');d.trailer=pickTrailer(v);save();if(openId===d.id)openDetail(d.id)}catch(e){}
 }
 function playTrailer(key,title){
@@ -291,6 +309,56 @@ function playTrailer(key,title){
   $('#panel').innerHTML=`<div class="small" style="max-width:880px"><button class="close" data-back>Back</button><h2>${esc(title)}</h2>
   <div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${key}?autoplay=1&rel=0" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div></div>`;
   openSheet();
+}
+/* ---------- games (RAWG) ---------- */
+async function rawg(path,params={}){
+  const key=(get(LSG)||'').trim();
+  if(!key){openGameKey();throw new Error('Add a free RAWG key to look up games.')}
+  const u=new URL('https://api.rawg.io/api'+path);u.searchParams.set('key',key);
+  for(const[k,v]of Object.entries(params))if(v!==''&&v!=null)u.searchParams.set(k,v);
+  let r;
+  try{r=await fetch(u)}catch(e){r=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(u.href))}
+  if(r.status===401||r.status===403){openGameKey('That RAWG key was not accepted. Check it and try again.');throw new Error('RAWG key not accepted.')}
+  if(!r.ok)throw new Error('Game lookup failed ('+r.status+').');
+  return r.json();
+}
+function openGameKey(msg){
+  $('#panel').innerHTML=`<div class="small"><button class="close" data-x>Later</button><h2>One more key, for games</h2>
+  ${msg?`<p class="status err">${esc(msg)}</p>`:''}
+  <p>Game covers, platforms and details come from RAWG, a free game database. It needs its own free key, just once.</p>
+  <ol class="steps"><li>Make a free account at <a href="https://rawg.io/signup" target="_blank" rel="noopener">rawg.io</a>.</li><li>Go to <a href="https://rawg.io/apidocs" target="_blank" rel="noopener">rawg.io/apidocs</a> and tap <b>Get API key</b>. Fill in the short form (personal use).</li><li>Copy the key and paste it here.</li></ol>
+  <form class="searchrow" id="gkeyForm"><input class="field" id="gkeyIn" type="password" autocomplete="off" placeholder="Paste your RAWG key" aria-label="RAWG key" value="${esc(get(LSG)||'')}"><button class="b1">Save</button></form>
+  <p class="note" id="gkeyNote"></p></div>`;
+  openSheet();
+}
+function gameVariants(raw){
+  const base=raw.replace(/\[.*?\]|\([^)]*\)/g,' ').replace(PLATFORM_WORDS,' ').replace(/\b(standard|deluxe|ultimate|complete|limited|collector'?s|special|launch|day one|greatest hits|platinum hits|player'?s choice|essentials|hits|edition|bundle|pre-?owned|brand new|new|sealed)\b/gi,' ').replace(/[\s:,\-–|/]+$/,'').replace(/^[\s:,\-–|/]+/,'').replace(/\s+/g,' ').trim();
+  const v=[base,base.split(/\s*[–|]\s*|\s+-\s+/)[0].trim(),base.split(' ').slice(0,4).join(' ')];
+  return [...new Set(v.filter(x=>x&&x.length>1))];
+}
+async function searchGames(q){
+  const r=await rawg('/games',{search:q,page_size:12,search_precise:'true'});
+  return (r.results||[]).map(g=>({id:'game:'+g.id,title:g.name,release_date:g.released||'',poster_path:g.background_image||'',kind:'game',plats:(g.platforms||[]).map(p=>p.platform?.name).filter(Boolean)}));
+}
+async function smartGameSearch(raw){
+  for(const q of gameVariants(raw)){const res=await searchGames(q);if(res.length)return{res,q}}
+  return{res:[],q:gameVariants(raw)[0]||raw};
+}
+function platformFrom(raw){
+  const t=raw.toLowerCase();
+  const map=[[/series [xs]/,'Xbox Series S/X'],[/xbox one/,'Xbox One'],[/xbox 360/,'Xbox 360'],[/\bxbox\b/,'Xbox'],[/ps ?5|playstation ?5/,'PlayStation 5'],[/ps ?4|playstation ?4/,'PlayStation 4'],[/ps ?3|playstation ?3/,'PlayStation 3'],[/ps ?2|playstation ?2/,'PlayStation 2'],[/ps vita/,'PS Vita'],[/\bpsp\b/,'PSP'],[/switch/,'Nintendo Switch'],[/wii u/,'Wii U'],[/\bwii\b/,'Wii'],[/3ds/,'Nintendo 3DS'],[/gamecube/,'GameCube']];
+  for(const[re,n]of map)if(re.test(t))return n;
+  return'';
+}
+async function detailsGame(gid){
+  const [g,sh,mv]=await Promise.all([rawg('/games/'+gid),rawg('/games/'+gid+'/screenshots',{page_size:12}).catch(()=>({})),rawg('/games/'+gid+'/movies').catch(()=>({}))]);
+  const shots=(sh.results||[]).map(x=>x.image).filter(u=>img(u,'w420'));
+  const clip=((mv.results||[])[0]?.data?.max||(mv.results||[])[0]?.data?.['480']||'');
+  return{id:'game:'+g.id,kind:'game',slug:g.slug||'',title:g.name,year:(g.released||'').slice(0,4),runtime:0,genres:(g.genres||[]).map(x=>x.name),
+    overview:(g.description_raw||'').split('\n').filter(Boolean).slice(0,3).join(' ').slice(0,900),tagline:'',poster:g.background_image||'',backdrop:g.background_image_additional||g.background_image||'',
+    rating:g.rating?Math.round(g.rating*20)/10:'',metacritic:g.metacritic||'',cert:g.esrb_rating?.name||'',director:(g.developers||[]).map(x=>x.name).join(', '),publisher:(g.publishers||[]).map(x=>x.name).join(', '),
+    plats:(g.platforms||[]).map(p=>p.platform?.name).filter(Boolean),playtime:g.playtime||0,cast:[],imdb:'',
+    alts:shots.slice(0,8),backs:shots,artAt:Date.now(),trailer:'',clip:/^https:\/\/[\w.-]+\/[^\s"'<>]+\.mp4$/.test(clip)?clip:''};
 }
 const apiPath=d=>String(d.id).startsWith('tv:')?'/tv/'+String(d.id).slice(3):'/movie/'+d.id;
 async function detailsTV(tid){
@@ -305,6 +373,7 @@ async function detailsTV(tid){
 }
 async function details(id){
   if(String(id).startsWith('tv:'))return detailsTV(String(id).slice(3));
+  if(String(id).startsWith('game:'))return detailsGame(String(id).slice(5));
   const d=await tmdb('/movie/'+id,{append_to_response:'credits,release_dates,images,videos',include_image_language:'en,null'});
   const art=artFrom(d.images);
   const us=(d.release_dates?.results||[]).find(x=>x.iso_3166_1==='US');
@@ -322,7 +391,7 @@ function artFrom(im){
 }
 async function refreshArt(){
   if(!get(LSK))return;
-  const stale=items.filter(d=>!d.artAt||Date.now()-d.artAt>14*864e5).slice(0,25);
+  const stale=items.filter(d=>!isGame(d)&&(!d.artAt||Date.now()-d.artAt>14*864e5)).slice(0,25);
   for(const d of stale){
     try{const im=await tmdb(apiPath(d)+'/images',{include_image_language:'en,null'});const a=artFrom(im);d.alts=a.alts;d.backs=a.backs;d.artAt=Date.now();save()}catch(e){break}
   }
@@ -339,7 +408,7 @@ async function wikiTitle(m){
       if(a)return decodeURIComponent(a.split('/wiki/')[1]).replace(/_/g,' ');
     }catch(e){}
   }
-  const r=await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch='+encodeURIComponent(m.title+' '+m.year+(m.kind==='tv'?' TV series':' film')));
+  const r=await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch='+encodeURIComponent(m.title+' '+m.year+(m.kind==='tv'?' TV series':m.kind==='game'?' video game':' film')));
   const j=await r.json();return j.query?.search?.[0]?.title||'';
 }
 async function trivia(m){
@@ -369,25 +438,28 @@ async function trivia(m){
 
 /* ---------- adding ---------- */
 async function addMovie(tmdbId,upc,opts={}){
+  const plat=$('#panel').dataset.plat||'';
   if(items.some(x=>x.id===String(tmdbId))){closeSheet();status('That one is already on the shelf.');openDetail(String(tmdbId));return}
   status('Getting the details…');
   try{
     const m=await details(tmdbId);
     let tv={facts:[],wiki:''};try{status('Digging up trivia…');tv=await trivia(m)}catch(e){}
     const d=Object.assign(m,{trivia:tv.facts,wiki:tv.wiki,upc:upc||'',addedAt:Date.now(),watched:!!opts.watched,own:opts.own!==false,fav:false,notes:''});
+    if(isGame(d))d.myPlat=plat&&d.plats.some(p=>p.toLowerCase().includes(plat.toLowerCase().split(' ')[0]))?(d.plats.find(p=>p===plat)||plat):(d.plats.length===1?d.plats[0]:plat);
     items.push(d);save();render();startMarquee();closeSheet();status(`Added ${d.title}${d.year?' ('+d.year+')':''}.`);openDetail(d.id);
   }catch(e){status(e.message||'Could not add that movie.',true)}
 }
-async function findAndPick(query,upc,heading){
+async function findAndPick(query,upc,heading,forceGame){
   status('Searching…');
-  try{const {res,q}=await smartSearch(query);status('');showPicker(q,res,upc,heading)}
+  const game=forceGame||addMode==='game';
+  try{const {res,q}=await (game?smartGameSearch(query):smartSearch(query));status('');showPicker(q,res,upc,heading);$('#panel').dataset.game=game?'1':'';$('#panel').dataset.plat=game?platformFrom(query):''}
   catch(e){status(e.message||'Search failed.',true)}
 }
 function showPicker(query,res,upc,heading,preview){
   $('#panel').innerHTML=`<div class="small"><button class="close" data-x>Close</button>
   <h2>${esc(heading||'Which one is it?')}</h2>
   <form class="searchrow" id="pickForm"><input class="field" id="pickQ" value="${esc(query)}" aria-label="Search"><button class="b1">Search</button></form>
-  <div class="results">${res.length?res.slice(0,10).map(r=>`<button class="res" ${preview?'data-prev':'data-pick'}="${esc(r.id)}"><div class="cover">${img(r.poster_path,'w92')?`<img alt="" src="${esc(img(r.poster_path,'w92'))}">`:'<div class="ph"></div>'}</div><div><b>${esc(r.title)}</b><span>${esc((r.release_date||'').slice(0,4)||'Year unknown')}${r.kind==='tv'?' · TV series':''}${r.original_title&&r.original_title!==r.title?' · '+esc(r.original_title):''}</span></div></button>`).join(''):'<p class="note">No matches. Try a shorter title, or add the year like "Heat 1995".</p>'}</div></div>`;
+  <div class="results">${res.length?res.slice(0,10).map(r=>`<button class="res" ${preview?'data-prev':'data-pick'}="${esc(r.id)}"><div class="cover">${img(r.poster_path,'w92')?`<img alt="" src="${esc(img(r.poster_path,'w92'))}">`:'<div class="ph"></div>'}</div><div><b>${esc(r.title)}</b><span>${esc((r.release_date||'').slice(0,4)||'Year unknown')}${r.kind==='tv'?' · TV series':''}${r.kind==='game'?' · '+esc((r.plats||[]).slice(0,3).join(', ')||'Game'):''}${r.original_title&&r.original_title!==r.title?' · '+esc(r.original_title):''}</span></div></button>`).join(''):'<p class="note">No matches. Try a shorter title, or add the year like "Heat 1995".</p>'}</div></div>`;
   $('#panel').dataset.upc=upc||'';
   openSheet();
 }
@@ -431,7 +503,7 @@ async function lookupUPC(code){
   catch(e){status('');scanMsg(`The barcode lookup service is busy right now. <button class="b1" id="scanAgain" style="min-height:36px">Try again</button> or type the title below.`);showTitleBox(code);return}
   status('');
   if(!title){scanMsg(`Barcode <b>${esc(code)}</b> isn't in the free barcode database. <button class="b1" id="scanAgain" style="min-height:36px">Scan again</button> or type the title below.`);showTitleBox(code);return}
-  stopScanner();findAndPick(title,code,'Found: '+title.slice(0,80));
+  stopScanner();const looksGame=/\b(xbox|playstation|ps ?[1-5]|ps vita|psp|nintendo|switch|wii|gamecube|3ds|video ?game)\b/i.test(title);findAndPick(title,code,'Found: '+title.slice(0,80),looksGame);
 }
 function showTitleBox(code){
   const box=$('#scanTitle');if(!box)return;box.hidden=false;box.dataset.upc=code;const i=box.querySelector('input');i&&i.focus();
@@ -531,8 +603,8 @@ async function readCover(file){
     const tries=[...new Set(lines.slice(0,4).map(l=>l.t))];
     if(!tries.length){status("Couldn't make out any words on that cover. Type the title instead.",true);return}
     const seen=new Map();
-    for(const t of tries){try{(await searchMovies(t)).slice(0,4).forEach(r=>{if(!seen.has(r.id))seen.set(r.id,r)})}catch(e){if(/key/i.test(e.message))throw e}}
-    status('');showPicker(tries[0],[...seen.values()],'','Is it one of these?');
+    for(const t of tries){try{(await (addMode==='game'?searchGames(gameVariants(t)[0]||t):searchMovies(t))).slice(0,4).forEach(r=>{if(!seen.has(r.id))seen.set(r.id,r)})}catch(e){if(/key/i.test(e.message))throw e}}
+    status('');showPicker(tries[0],[...seen.values()],'','Is it one of these?');$('#panel').dataset.game=addMode==='game'?'1':'';
   }catch(e){status(e.message||'Could not read that cover.',true)}
 }
 
@@ -555,6 +627,7 @@ function render(){
   const q=st.q.toLowerCase();
   const list=items.filter(d=>{
     if(st.fav&&!d.fav)return false;
+    if(st.kind){const k=isGame(d)?'game':d.kind==='tv'?'tv':'movie';if(k!==st.kind)return false}
     if(st.show==='have'&&!owns(d))return false;if(st.show==='want'&&owns(d))return false;if(st.show==='watched'&&!d.watched)return false;if(st.show==='unwatched'&&d.watched)return false;
     if(st.genre&&!(d.genres||[]).includes(st.genre))return false;
     return !q||[d.title,d.director,(d.cast||[]).map(c=>c.name).join(' ')].join(' ').toLowerCase().includes(q);
@@ -566,7 +639,7 @@ function render(){
   const sh=$('#shelf');
   if(!items.length){sh.innerHTML='<div class="empty"><h2>The shelf is empty</h2><p>Scan a barcode, snap a cover, or type a title to add the first DVD.</p></div>';return}
   if(!list.length){sh.innerHTML='<div class="empty"><p>Nothing matches. Try a different search or filter.</p></div>';return}
-  sh.innerHTML=list.map(d=>`<button class="case" data-id="${esc(d.id)}">${coverHTML(d,'w342',true)}<h3>${esc(d.title)}</h3><span>${esc(d.year||'')}${d.watched?' · watched':''}</span>${d.stars?`<span class="mini" aria-label="${d.stars} stars">${'★'.repeat(d.stars)}${'☆'.repeat(5-d.stars)}</span>`:''}</button>`).join('');
+  sh.innerHTML=list.map(d=>`<button class="case" data-id="${esc(d.id)}">${coverHTML(d,'w342',true)}<h3>${esc(d.title)}</h3><span>${esc(isGame(d)?(d.myPlat||'Game'):d.year||'')}${d.watched?(isGame(d)?' · played':' · watched'):''}</span>${d.stars?`<span class="mini" aria-label="${d.stars} stars">${'★'.repeat(d.stars)}${'☆'.repeat(5-d.stars)}</span>`:''}</button>`).join('');
   renderTop();
 }
 function renderTop(){
@@ -579,7 +652,8 @@ let lastDetail=null;
 function openDetail(id){
   const d=items.find(x=>x.id===id);if(!d)return;openId=id;lastDetail=id;
   const imdb=/^tt\d{6,9}$/.test(d.imdb||'')?`https://www.imdb.com/title/${d.imdb}/`:`https://www.imdb.com/find/?q=${encodeURIComponent(d.title+' '+(d.year||''))}`;
-  const meta=[d.year,d.kind==='tv'?('TV series'+(d.seasons?' · '+d.seasons+' season'+(d.seasons>1?'s':''):'')):'',d.cert,d.kind==='tv'?(d.runtime?d.runtime+' min episodes':''):hm(d.runtime),d.rating?('TMDB '+d.rating+'/10'):'',...(d.genres||[])].filter(Boolean);
+  const G=isGame(d);
+  const meta=G?[d.year,d.myPlat||'',d.cert,d.metacritic?('Metacritic '+d.metacritic):'',d.rating?('RAWG '+d.rating+'/10'):'',d.playtime?('About '+d.playtime+'h to play'):'',...(d.genres||[])].filter(Boolean):[d.year,d.kind==='tv'?('TV series'+(d.seasons?' · '+d.seasons+' season'+(d.seasons>1?'s':''):'')):'',d.cert,d.kind==='tv'?(d.runtime?d.runtime+' min episodes':''):hm(d.runtime),d.rating?('TMDB '+d.rating+'/10'):'',...(d.genres||[])].filter(Boolean);
   const bks=[d.backdrop,...(d.backs||[])].filter(Boolean);
   const bd=img(bks[Math.floor(Math.random()*bks.length)],'w1280');
   const gal=[...new Set([d.poster,...(d.alts||[])].filter(Boolean))];
@@ -588,10 +662,11 @@ function openDetail(id){
   <div class="hero" style="${bd?`background-image:url('${esc(bd)}')`:''}"><div class="hgrid">${coverHTML(d,'w342')}<div>
    <h2>${esc(d.title)}</h2>${d.tagline?`<p class="tag">${esc(d.tagline)}</p>`:''}
    <div class="meta">${meta.map(m=>`<span>${esc(m)}</span>`).join('')}</div>
-   ${d.director?`<p><b>${d.kind==='tv'?'Created by':'Directed by'}</b> ${esc(d.director)}</p>`:''}
+   ${d.director?`<p><b>${G?'Developed by':d.kind==='tv'?'Created by':'Directed by'}</b> ${esc(d.director)}</p>`:''}${G&&d.publisher?`<p><b>Published by</b> ${esc(d.publisher)}</p>`:''}
    ${d.overview?`<p>${esc(d.overview)}</p>`:''}</div></div></div>
   <div class="pbody">
-   ${gal.length>1?`<div><h3>Poster gallery</h3><p class="note" style="margin:0 0 8px">${d.pinned?'This poster is pinned to the shelf.':'The shelf shows a different one of these each time you open the app. Tap one to pin it.'}</p>
+   ${G&&(d.plats||[]).length?`<div><h3>My copy is for</h3><select class="field" id="myPlat" style="max-width:320px"><option value="">Pick a platform</option>${d.plats.map(p=>`<option${p===d.myPlat?' selected':''}>${esc(p)}</option>`).join('')}</select></div>`:''}
+   ${gal.length>1?`<div><h3>${G?'Screenshots':'Poster gallery'}</h3><p class="note" style="margin:0 0 8px">${d.pinned?'This poster is pinned to the shelf.':'The shelf shows a different one of these each time you open the app. Tap one to pin it.'}</p>
    <div class="castrow">${gal.map(p=>`<button class="gal${p===cur?' on':''}" data-poster="${esc(p)}" aria-label="Use this poster"><img alt="" loading="lazy" src="${esc(img(p,'w154'))}"></button>`).join('')}</div>
    ${d.pinned?'<button class="b3" id="tShuffle" style="min-height:36px;margin-top:8px">Let it shuffle again</button>':''}</div>`:''}
    ${(d.cast||[]).length?`<div><h3>Cast</h3><div class="castrow">${d.cast.map(c=>`<div class="person"><div class="face" style="${img(c.profile,'w185')?`background-image:url('${esc(img(c.profile,'w185'))}')`:''}"></div><b>${esc(c.name)}</b><span>${esc(c.character)}</span></div>`).join('')}</div></div>`:''}
@@ -599,14 +674,14 @@ function openDetail(id){
    <p class="note">${d.wiki&&d.wiki.startsWith('https://')?`From <a href="${esc(d.wiki)}" target="_blank" rel="noopener">Wikipedia</a>. `:''}<button class="b3" id="tTriv" style="min-height:36px;margin-top:6px">Refresh trivia</button></p></div>
    <div><h3>My rating</h3>
     <div class="stars" role="radiogroup" aria-label="My rating">${[1,2,3,4,5].map(n=>`<button class="star-b${(d.stars||0)>=n?' on':''}" data-stars="${n}" role="radio" aria-checked="${d.stars===n}" aria-label="${n} star${n>1?'s':''}">★</button>`).join('')}${d.stars?'<button class="clearstars" data-stars="0">Clear</button>':''}</div>
-    <textarea id="review" placeholder="What did you think? Favorite scene, best line…" style="margin-top:10px">${esc(d.review||'')}</textarea></div>
+    <textarea id="review" placeholder="${G?'What did you think? Best level, favorite moment…':'What did you think? Favorite scene, best line…'}" style="margin-top:10px">${esc(d.review||'')}</textarea></div>
    <div><h3>Notes</h3><textarea id="notes" placeholder="Who lent it, which edition…">${esc(d.notes||'')}</textarea></div>
    <div class="acts">
     <button class="toggle${owns(d)?' on':''}" id="tHave" aria-pressed="${owns(d)}">${owns(d)?'✓ I have it':'I have it'}</button>
-    <button class="toggle${d.watched?' on':''}" id="tWatch" aria-pressed="${!!d.watched}">${d.watched?'✓ Watched':'Watched'}</button>
+    <button class="toggle${d.watched?' on':''}" id="tWatch" aria-pressed="${!!d.watched}">${d.watched?'✓ '+(G?'Played':'Watched'):(G?'Played':'Watched')}</button>
     <button class="b2" id="tFav">${d.fav?'Remove favorite':'Make favorite'}</button>
-    ${d.trailer?`<button class="b1" data-trailer="${esc(d.trailer)}">▶ Watch trailer</button>`:''}
-    <a class="imdb" href="${esc(imdb)}" target="_blank" rel="noopener">Open on IMDb</a>
+    ${d.trailer?`<button class="b1" data-trailer="${esc(d.trailer)}">▶ Watch trailer</button>`:''}${d.clip?`<button class="b1" data-clip="1">▶ Watch trailer</button>`:''}
+    ${G?(d.slug&&/^[\w-]+$/.test(d.slug)?`<a class="imdb" href="https://rawg.io/games/${esc(d.slug)}" target="_blank" rel="noopener">Open on RAWG</a>`:''):`<a class="imdb" href="${esc(imdb)}" target="_blank" rel="noopener">Open on IMDb</a>`}
     <button class="b3" id="tDel">Remove from shelf</button>
    </div>
    ${d.upc?`<p class="note">Barcode ${esc(d.upc)}</p>`:''}
@@ -621,6 +696,7 @@ function openSettings(msg){
   ${msg?`<p class="status err">${esc(msg)}</p>`:''}
   <p><b>TMDB key.</b> Movie details and posters come from TMDB. Get a free key at <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a> (make a free account, then request an API key). Paste either the "API Key" or the "API Read Access Token".</p>
   <form class="searchrow" id="keyForm"><input class="field" id="keyIn" type="password" autocomplete="off" value="${esc(get(LSK)||'')}" aria-label="TMDB key"><button class="b1">Save</button></form>
+  <p style="margin-top:18px"><b>RAWG key (games).</b> ${get(LSG)?'Saved.':'Not added yet.'} <button class="b3" data-gkey="1" style="min-height:36px">${get(LSG)?'Change':'Add'} games key</button></p>
   <p style="margin-top:22px"><button class="b3" data-tour="replay">Replay the tutorial</button></p>
   <p style="margin-top:22px"><b>Backup.</b> The shelf is saved in this browser. Export a backup now and then, and import it to move the shelf to another phone or computer.</p>
   <div class="alt"><button class="b2" id="bExport">Export backup</button><label>Import backup<input type="file" id="fImport" accept="application/json,.json"></label></div>
@@ -637,6 +713,17 @@ $('#bScan').addEventListener('click',openScanner);
 $('#bCover').addEventListener('click',()=>$('#fCover').click());
 $('#fCover').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)readCover(f)});
 $('#bSettings').addEventListener('click',()=>openSettings());
+function setMode(m){
+  addMode=m;try{localStorage.setItem('dvdshelf.mode',m)}catch(e){}
+  document.querySelectorAll('[data-mode]').forEach(b=>{const on=b.dataset.mode===m;b.setAttribute('aria-pressed',on);b.setAttribute('aria-checked',on)});
+  $('#typed').placeholder=m==='game'?'e.g. Halo Infinite':'e.g. Spirited Away';
+  $('#typed').setAttribute('aria-label',m==='game'?'Game title':'Movie title');
+  $('#bCover').querySelector('small').textContent=m==='game'?'Reads the game title off the front':'Reads the title off the front';
+  if(m==='game'&&!get(LSG))openGameKey();
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+setMode(addMode==='game'&&!get(LSG)?'movie':addMode);
+$('#kindF').addEventListener('change',e=>{st.kind=e.target.value;render()});
 $('#typedForm').addEventListener('submit',e=>{e.preventDefault();const t=$('#typed').value.trim();if(!t)return;$('#typed').value='';findAndPick(t,'')});
 $('#q').addEventListener('input',e=>{st.q=e.target.value;render()});
 $('#genre').addEventListener('change',e=>{st.genre=e.target.value;render()});
@@ -650,8 +737,10 @@ $('#sheet').addEventListener('click',async e=>{
   if(t.id==='sheet'||t.closest('[data-x]'))return closeSheet();
   if(t.id==='torch'){const v=$('#vid'),tr=v&&v.srcObject&&v.srcObject.getVideoTracks()[0];if(tr){const on=t.dataset.on!=='1';tr.applyConstraints({advanced:[{torch:on}]}).catch(()=>{});t.dataset.on=on?'1':'';t.textContent=on?'Flashlight off':'Flashlight'}return}
   if(t.id==='scanAgain'){const b=$('#scanTitle');if(b)b.hidden=true;scanMsg('Hold the barcode inside the box, about a hand\'s length away.');startCamera();return}
+  if(t.closest('[data-gkey]'))return openGameKey();
   const tg=t.closest('[data-tour]');if(tg)return tourAct(tg.dataset.tour);
   if(t.id==='tourInstall'){$('#bInstall').click();return}
+  if(t.closest('[data-clip]')){const dd=items.find(x=>x.id===openId);if(dd&&dd.clip){$('#panel').innerHTML=`<div class="small" style="max-width:880px"><button class="close" data-back>Back</button><h2>${esc(dd.title)}</h2><div class="vid"><video src="${esc(dd.clip)}" controls autoplay playsinline style="position:absolute;inset:0;width:100%;height:100%"></video></div></div>`;openSheet()}return}
   const tr=t.closest('[data-trailer]');if(tr){const dd=items.find(x=>x.id===openId);return playTrailer(tr.dataset.trailer,dd?dd.title+' trailer':'Trailer')}
   if(t.closest('[data-back]')){const id=lastDetail;return id?openDetail(id):closeSheet()}
   const mn=t.closest('[data-night]');if(mn)return nightAct(mn.dataset.night);
@@ -678,13 +767,15 @@ $('#sheet').addEventListener('click',async e=>{
 });
 $('#sheet').addEventListener('submit',e=>{
   e.preventDefault();const f=e.target;
-  if(f.id==='pickForm'){const q=$('#pickQ').value.trim();if(q)findAndPick(q,$('#panel').dataset.upc||'')}
+  if(f.id==='pickForm'){const q=$('#pickQ').value.trim();if(q)findAndPick(q,$('#panel').dataset.upc||'',null,$('#panel').dataset.game==='1')}
   if(f.id==='manualCode'){const c=$('#codeIn').value.replace(/\D/g,'');if(c.length>=8){stopScanner();lookupUPC(c)}}
   if(f.id==='scanTitle'){const q=f.querySelector('input').value.trim();if(q){const up=f.dataset.upc||'';stopScanner();findAndPick(q,up)}}
+  if(f.id==='gkeyForm'){const k=$('#gkeyIn').value.trim();if(!k){$('#gkeyNote').textContent='Paste the key first.';return}set(LSG,k);$('#gkeyNote').textContent='Saved! Now try that game again.';setTimeout(closeSheet,900);return}
   if(f.id==='keyForm'){const k=$('#keyIn').value.trim();if(!k){$('#setNote').textContent='Paste the key first.';return}set(LSK,k);$('#setNote').textContent='Saved! You are all set.';status(items.length?'All set.':'All set. Add your first DVD!');refreshArt();loadDiscover();setTimeout(closeSheet,900)}
 });
 $('#sheet').addEventListener('change',e=>{
   const t=e.target;
+  if(t.id==='myPlat'&&openId){const d=items.find(x=>x.id===openId);if(d){d.myPlat=t.value;save();render()}}
   if(t.id==='review'&&openId){const d=items.find(x=>x.id===openId);if(d){d.review=t.value.slice(0,4000);save()}}
   if(t.id==='notes'&&openId){const d=items.find(x=>x.id===openId);if(d){d.notes=t.value.slice(0,2000);save()}}
   if(t.id==='fCode'&&t.files[0])codeFromPhoto(t.files[0]);
@@ -723,6 +814,7 @@ $('#nowShowing').addEventListener('click',e=>{const id=e.currentTarget.dataset.i
 const night={genre:'',time:'any',unwatched:true,own:true};
 function nightPool(){
   return items.filter(d=>{
+    if(isGame(d))return false;
     if(night.own&&!owns(d))return false;
     if(night.unwatched&&d.watched)return false;
     if(night.genre&&!(d.genres||[]).includes(night.genre))return false;
@@ -732,7 +824,7 @@ function nightPool(){
   });
 }
 function openNight(){
-  const g=[...new Set(items.flatMap(d=>d.genres||[]))].sort();
+  const g=[...new Set(items.filter(d=>!isGame(d)).flatMap(d=>d.genres||[]))].sort();
   const chip=(k,v,label)=>`<button class="chip" data-night="${k}:${esc(v)}" aria-pressed="${night[k]===v}">${esc(label)}</button>`;
   const n=nightPool().length;
   $('#panel').innerHTML=`<div class="small"><button class="close" data-x>Close</button><h2>Movie night</h2>
@@ -805,7 +897,7 @@ async function loadDiscover(){
     $('#trendRow').innerHTML=trend.map(r=>`<button class="tcard" data-prev="${esc(r.id)}"><div class="cover"><img alt="" loading="lazy" src="${esc(img(r.poster_path,'w185'))}">${items.some(x=>x.id===String(r.id))?'<span class="onshelf">On your shelf</span>':''}</div><b>${esc(r.title)}</b><span>${esc((r.release_date||'').slice(0,4))}</span></button>`).join('');
     $('#starRow').innerHTML=stars.map(p=>`<button class="star" data-star="${esc(p.id)}"><div class="face" style="background-image:url('${esc(img(p.profile_path,'w185'))}')"></div><b>${esc(p.name)}</b><span>${esc((p.known_for||[]).map(k=>k.title||k.name).filter(Boolean).slice(0,2).join(', '))}</span></button>`).join('');
     window._stars=stars;
-    $('#discover').hidden=false;
+    $('#discover').hidden=!trend.length&&!stars.length;
     startMarquee();
   }catch(e){}
 }
@@ -853,6 +945,7 @@ function tourSteps(){
   steps.push({t:"Adding your DVDs",b:`<div class="tips">
     <div><b class="dot" style="background:var(--clay)"></b><span><b>Scan the barcode.</b> Point at the striped barcode on the back of the case. Hold it about a hand's length away and slide <b>Zoom</b> up if it's blurry. Use <b>Flashlight</b> in dim light. It grabs the barcode on its own once it's sharp.</span></div>
     <div><b class="dot" style="background:var(--sage)"></b><span><b>Photo of the cover.</b> Snap the front and pick the right movie from the matches.</span></div>
+    <div><b class="dot" style="background:var(--forest)"></b><span><b>Games too.</b> Switch <b>Adding</b> to <b>Games</b> for Xbox, PlayStation and Switch games. Game barcodes are spotted on their own. Games need a second free key from RAWG, and the app walks you through it the first time.</span></div>
     <div><b class="dot" style="background:var(--mustard)"></b><span><b>Type a title.</b> The fallback when a barcode isn't found. Add the year for remakes, like "Dune 2021".</span></div></div>`});
   steps.push({t:"Have it, watched it, loved it",b:`<p>Tap any movie on your shelf to open its page.</p><div class="tips">
     <div><b class="dot" style="background:var(--sage)"></b><span><b>I have it</b> and <b>Watched</b> are switches. Turn them on or off. Movies you don't own get a "Don't have" tag.</span></div>

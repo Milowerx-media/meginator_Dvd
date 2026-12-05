@@ -7,6 +7,7 @@ Live at: https://milowerx-media.github.io/meginator_Dvd/
 ## Features
 
 - **Add movies three ways:** live barcode scanning with the phone camera (or a barcode photo, or typing the numbers), reading the title off a cover photo, or typing a title.
+- **Video games:** switch Adding to Games to catalog Xbox, PlayStation and Switch games, with cover art, screenshots, platform, ratings and trailers from RAWG. Game barcodes are recognized automatically. Needs a free RAWG key (rawg.io/apidocs); the app asks for it the first time.
 - **Movies and TV box sets:** TV series DVDs (like complete-season sets) are found and cataloged too.
 - **Real posters and photos** from TMDB, with backdrops and cast headshots.
 - **Fresh every visit:** each movie shows a different alternate poster each time the app opens, and the header rotates through big stills from the collection.
@@ -47,4 +48,4 @@ The key is saved in that browser only, so it's a one-time step per phone or comp
 
 ## Credits
 
-Movie details, posters and photos from [TMDB](https://www.themoviedb.org/). This product uses the TMDB API but is not endorsed or certified by TMDB. Trivia from [Wikipedia](https://en.wikipedia.org/) (CC BY-SA). Barcode lookups by [UPCitemdb](https://www.upcitemdb.com/). Barcode scanning by [barcode-detector](https://github.com/Sec-ant/barcode-detector) and [ZXing](https://github.com/zxing-js/library), cover reading by [Tesseract.js](https://github.com/naptha/tesseract.js).
+Movie details, posters and photos from [TMDB](https://www.themoviedb.org/). This product uses the TMDB API but is not endorsed or certified by TMDB. Game data and images from [RAWG](https://rawg.io/). Trivia from [Wikipedia](https://en.wikipedia.org/) (CC BY-SA). Barcode lookups by [UPCitemdb](https://www.upcitemdb.com/). Barcode scanning by [barcode-detector](https://github.com/Sec-ant/barcode-detector) and [ZXing](https://github.com/zxing-js/library), cover reading by [Tesseract.js](https://github.com/naptha/tesseract.js).
