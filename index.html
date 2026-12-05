@@ -83,6 +83,22 @@ a{color:inherit}
 .dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
 .dots i.on{background:var(--clay);width:22px;border-radius:99px}
 @media(max-width:600px){.top.lit{padding-top:64px}}
+.view[hidden]{display:none}
+.vh{font-size:30px}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px max(2vw,8px) calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px #1f2a2614}
+.tabbar button{background:none;color:var(--mute);border-radius:14px;padding:0 6px;font-size:15px}
+.tabbar button[aria-current]{color:var(--forest);background:var(--soft)}
+.tabbar .plus{background:var(--clay);color:#fff}
+.tabbar .plus[aria-current]{background:var(--clay);color:#fff;box-shadow:inset 0 0 0 3px #ffffff55}
+.filters{display:flex;flex-wrap:wrap;gap:10px;padding-top:0;padding-bottom:6px}
+.filters select{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 14px;min-height:44px}
+#bFilters.on{background:var(--forest);border-color:var(--forest);color:#fff}
+.chip.night{background:var(--mustard);border-color:var(--mustard);color:#1f2a26}
+.setgroup{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.setgroup:first-of-type{border-top:0;margin-top:0;padding-top:0}
+.setgroup h3{font-size:20px;margin:0 0 4px;color:var(--clay)}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0}
 .modebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:0}
 .modebar span{font-weight:700;color:var(--mute);margin-right:4px}
 .modebar .chip{min-height:40px}
@@ -178,48 +194,65 @@ footer{color:var(--mute);font-size:13px}
 
 <header class="band top" id="top">
   <div class="marquee" id="marquee" aria-hidden="true"></div>
-  <h1>Meginator's DVD Emporium</h1>
-  <p>Scan a barcode, snap a cover or type a title, and your movie, show or game lands on the shelf with its art, details and trivia.</p>
+  <h1 id="appName">Meginator's DVD Emporium</h1>
+  <p>Scan a DVD and it lands on your shelf with its poster, cast, trailer and trivia.</p>
   <div class="toprow">
     <span class="count" id="count">Loading…</span>
-    <button class="ghost" id="bSurprise" hidden>Movie night</button>
     <button class="ghost" id="bInstall" hidden>Install app</button>
-    <button class="ghost" id="bSettings">Settings &amp; backup</button>
   </div>
   <button class="nowshowing" id="nowShowing" hidden></button>
 </header>
-
-<div class="band modebar" role="radiogroup" aria-label="What are you adding?"><span>Adding:</span><button class="chip" data-mode="movie" role="radio">Movies &amp; TV</button><button class="chip" data-mode="game" role="radio">Games</button></div>
-<section class="band add" aria-label="Add to the shelf">
-  <button class="a1" id="bScan">Scan the barcode<small>Point the camera at the back of the case</small></button>
-  <button class="a2" id="bCover">Photo of the cover<small>Reads the title off the front</small></button>
-  <form class="a3" id="typedForm"><span>Type a title</span><div><input id="typed" placeholder="e.g. Spirited Away" autocomplete="off" aria-label="Movie title"><button>Find</button></div></form>
-  <input type="file" id="fCover" accept="image/*" capture="environment" hidden>
-</section>
 <div class="band" style="padding-block:0"><p class="status" id="status" role="status"></p></div>
 
-<section class="band discover" id="topTen" hidden aria-label="Her top 10">
-  <h2>Meg's top 10</h2>
-  <div class="strip" id="topRow"></div>
-</section>
+<main id="viewShelf" class="view">
+  <section class="band tools" aria-label="Find on the shelf">
+    <input id="q" type="search" placeholder="Search your shelf">
+    <button class="chip" id="bFilters" aria-expanded="false">Filters</button>
+    <button class="chip night" id="bSurprise" hidden>Movie night</button>
+  </section>
+  <section class="band filters" id="filters" hidden aria-label="Filters">
+    <select id="kindF" aria-label="Type"><option value="">Movies, TV &amp; games</option><option value="movie">Movies</option><option value="tv">TV</option><option value="game">Games</option></select>
+    <select id="show" aria-label="Show"><option value="">Everything</option><option value="have">I have it</option><option value="want">Don't have it yet</option><option value="watched">Watched</option><option value="unwatched">Not watched yet</option></select>
+    <select id="genre" aria-label="Genre"><option value="">All genres</option></select>
+    <select id="sort" aria-label="Sort"><option value="added">Newest first</option><option value="title">A to Z</option><option value="year">By year</option><option value="mine">My rating</option><option value="rating">Critics' rating</option></select>
+    <button class="chip" id="favOnly" aria-pressed="false">Favorites only</button>
+    <button class="chip" id="clearF">Clear filters</button>
+  </section>
+  <section class="band discover" id="topTen" hidden aria-label="Top 10">
+    <h2 id="topTitle">Meginator's top 10</h2>
+    <div class="strip" id="topRow"></div>
+  </section>
+  <section class="band shelf" id="shelf" aria-label="Collection"></section>
+</main>
 
-<section class="band discover" id="discover" hidden aria-label="Discover">
-  <h2>Trending this week</h2>
-  <div class="strip" id="trendRow"></div>
-  <h2>Stars of the week</h2>
-  <div class="strip" id="starRow"></div>
-</section>
+<main id="viewAdd" class="view" hidden>
+  <div class="band" style="padding-bottom:0"><h2 class="vh">Add to the shelf</h2></div>
+  <div class="band modebar" id="modebar" role="radiogroup" aria-label="What are you adding?" hidden><span>Adding:</span><button class="chip" data-mode="movie" role="radio">DVDs</button><button class="chip" data-mode="game" role="radio">Games</button></div>
+  <section class="band add" aria-label="Ways to add">
+    <button class="a1" id="bScan">Scan the barcode<small>Point the camera at the back of the case</small></button>
+    <button class="a2" id="bCover">Photo of the cover<small>Reads the title off the front</small></button>
+    <form class="a3" id="typedForm"><span>Type a title</span><div><input id="typed" placeholder="e.g. Spirited Away" autocomplete="off" aria-label="Movie title"><button>Find</button></div></form>
+    <input type="file" id="fCover" accept="image/*" capture="environment" hidden>
+  </section>
+</main>
 
-<section class="band tools" aria-label="Find on the shelf">
-  <input id="q" type="search" placeholder="Search titles, actors, directors">
-  <select id="genre" aria-label="Genre"><option value="">All genres</option></select>
-  <select id="sort" aria-label="Sort"><option value="added">Newest first</option><option value="title">A to Z</option><option value="year">By year</option><option value="mine">My rating</option><option value="rating">TMDB rating</option></select>
-  <button class="chip" id="favOnly" aria-pressed="false">Favorites</button>
-  <select id="kindF" aria-label="Type"><option value="">Movies, TV &amp; games</option><option value="movie">Movies</option><option value="tv">TV</option><option value="game">Games</option></select>
-  <select id="show" aria-label="Show"><option value="">Everything</option><option value="have">I have it</option><option value="want">Don't have it yet</option><option value="watched">Watched or played</option><option value="unwatched">Not watched or played yet</option></select>
-</section>
+<main id="viewDiscover" class="view" hidden>
+  <div class="band" style="padding-bottom:0"><h2 class="vh">Discover</h2><p class="note" style="margin:4px 0 0">What's popular right now. Tap anything to add it as I have it, Watched it or Want it.</p></div>
+  <section class="band discover" id="discover" hidden aria-label="Discover">
+    <h2>Trending this week</h2>
+    <div class="strip" id="trendRow"></div>
+    <h2>Stars of the week</h2>
+    <div class="strip" id="starRow"></div>
+  </section>
+  <p class="band note" id="discoverEmpty">Add your free TMDB key in Settings to see what's trending.</p>
+</main>
 
-<section class="band shelf" id="shelf" aria-label="Collection"></section>
+<nav class="tabbar" aria-label="Main">
+  <button data-view="shelf" aria-current="page">Shelf</button>
+  <button data-view="add" class="plus">+ Add</button>
+  <button data-view="discover">Discover</button>
+  <button id="bSettings">Settings</button>
+</nav>
 
 <footer class="band">
   Movie details, posters and photos from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. Trivia is drawn from <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA). Game data and images from <a href="https://rawg.io/" target="_blank" rel="noopener">RAWG</a>. Barcode lookups by UPCitemdb (through the allorigins.win relay when needed). Your collection is saved in this browser.
@@ -242,6 +275,15 @@ const img=(p,size)=>{
   return 'https://media.rawg.io/media/resize/'+rs+'/-/'+m[1];
 };
 const LSG='dvdshelf.rawgkey';
+const gamesOn=()=>{try{return localStorage.getItem('dvdshelf.games')==='1'}catch(e){return false}};
+const ownerName=()=>((()=>{try{return localStorage.getItem('dvdshelf.name')}catch(e){return''}})()||'Meginator').trim().slice(0,30)||'Meginator';
+const poss=n=>/s$/i.test(n)?n+"'":n+"'s";
+function applyName(){
+  const n=ownerName();
+  $('#appName').textContent=poss(n)+' DVD Emporium';
+  $('#topTitle').textContent=poss(n)+' top 10';
+  document.title=poss(n)+' DVD Emporium';
+}
 const isGame=d=>String(d.id).startsWith('game:');
 const PLATFORM_WORDS=/\b(xbox( one| 360| series [xs]( ?\| ?[xs])?)?|playstation ?\d?|ps ?[1-5]|ps vita|psp|nintendo( switch| ds| 3ds| wii u?)?|switch|wii u?|gamecube|3ds|video ?game|game of the year( edition)?|goty)\b/gi;
 const LS='dvdshelf.v1',LSK='dvdshelf.tmdbkey';
@@ -446,7 +488,7 @@ async function addMovie(tmdbId,upc,opts={}){
     let tv={facts:[],wiki:''};try{status('Digging up trivia…');tv=await trivia(m)}catch(e){}
     const d=Object.assign(m,{trivia:tv.facts,wiki:tv.wiki,upc:upc||'',addedAt:Date.now(),watched:!!opts.watched,own:opts.own!==false,fav:false,notes:''});
     if(isGame(d))d.myPlat=plat&&d.plats.some(p=>p.toLowerCase().includes(plat.toLowerCase().split(' ')[0]))?(d.plats.find(p=>p===plat)||plat):(d.plats.length===1?d.plats[0]:plat);
-    items.push(d);save();render();startMarquee();closeSheet();status(`Added ${d.title}${d.year?' ('+d.year+')':''}.`);openDetail(d.id);
+    items.push(d);save();render();startMarquee();closeSheet();showView('shelf');status(`Added ${d.title}${d.year?' ('+d.year+')':''}.`);openDetail(d.id);
   }catch(e){status(e.message||'Could not add that movie.',true)}
 }
 async function findAndPick(query,upc,heading,forceGame){
@@ -503,7 +545,8 @@ async function lookupUPC(code){
   catch(e){status('');scanMsg(`The barcode lookup service is busy right now. <button class="b1" id="scanAgain" style="min-height:36px">Try again</button> or type the title below.`);showTitleBox(code);return}
   status('');
   if(!title){scanMsg(`Barcode <b>${esc(code)}</b> isn't in the free barcode database. <button class="b1" id="scanAgain" style="min-height:36px">Scan again</button> or type the title below.`);showTitleBox(code);return}
-  stopScanner();const looksGame=/\b(xbox|playstation|ps ?[1-5]|ps vita|psp|nintendo|switch|wii|gamecube|3ds|video ?game)\b/i.test(title);findAndPick(title,code,'Found: '+title.slice(0,80),looksGame);
+  stopScanner();const looksGame=/\b(xbox|playstation|ps ?[1-5]|ps vita|psp|nintendo|switch|wii|gamecube|3ds|video ?game)\b/i.test(title);if(looksGame&&!gamesOn()){scanMsg(`That barcode is a video game: <b>${esc(title.slice(0,80))}</b>. Game cataloging is turned off. <button class="b1" data-enable-games="1" style="min-height:36px">Turn on games</button>`);window._pendingGame={title,code};return}
+  findAndPick(title,code,'Found: '+title.slice(0,80),looksGame);
 }
 function showTitleBox(code){
   const box=$('#scanTitle');if(!box)return;box.hidden=false;box.dataset.upc=code;const i=box.querySelector('input');i&&i.focus();
@@ -635,9 +678,10 @@ function render(){
   const by={title:(a,b)=>a.title.localeCompare(b.title),year:(a,b)=>(a.year||'').localeCompare(b.year||''),rating:(a,b)=>(b.rating||0)-(a.rating||0),mine:(a,b)=>(b.stars||0)-(a.stars||0)||(b.rating||0)-(a.rating||0),added:(a,b)=>(b.addedAt||0)-(a.addedAt||0)};
   list.sort(by[st.sort]);
   const nh=items.filter(owns).length,nw=items.filter(d=>d.watched).length;
-  $('#count').textContent=`${nh} in the collection · ${nw} watched`+(items.length>nh?` · ${items.length-nh} not owned`:'');
+  syncFilterBtn();
+  $('#count').textContent=`${nh} on the shelf · ${nw} watched`+(items.length>nh?` · ${items.length-nh} not owned`:'');
   const sh=$('#shelf');
-  if(!items.length){sh.innerHTML='<div class="empty"><h2>The shelf is empty</h2><p>Scan a barcode, snap a cover, or type a title to add the first DVD.</p></div>';return}
+  if(!items.length){sh.innerHTML='<div class="empty"><h2>The shelf is empty</h2><p>Tap <b>+ Add</b> at the bottom to scan your first DVD.</p></div>';return}
   if(!list.length){sh.innerHTML='<div class="empty"><p>Nothing matches. Try a different search or filter.</p></div>';return}
   sh.innerHTML=list.map(d=>`<button class="case" data-id="${esc(d.id)}">${coverHTML(d,'w342',true)}<h3>${esc(d.title)}</h3><span>${esc(isGame(d)?(d.myPlat||'Game'):d.year||'')}${d.watched?(isGame(d)?' · played':' · watched'):''}</span>${d.stars?`<span class="mini" aria-label="${d.stars} stars">${'★'.repeat(d.stars)}${'☆'.repeat(5-d.stars)}</span>`:''}</button>`).join('');
   renderTop();
@@ -692,15 +736,25 @@ function openDetail(id){
 
 /* ---------- settings & backup ---------- */
 function openSettings(msg){
-  $('#panel').innerHTML=`<div class="small"><button class="close" data-x>Close</button><h2>Settings &amp; backup</h2>
-  ${msg?`<p class="status err">${esc(msg)}</p>`:''}
-  <p><b>TMDB key.</b> Movie details and posters come from TMDB. Get a free key at <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a> (make a free account, then request an API key). Paste either the "API Key" or the "API Read Access Token".</p>
-  <form class="searchrow" id="keyForm"><input class="field" id="keyIn" type="password" autocomplete="off" value="${esc(get(LSK)||'')}" aria-label="TMDB key"><button class="b1">Save</button></form>
-  <p style="margin-top:18px"><b>RAWG key (games).</b> ${get(LSG)?'Saved.':'Not added yet.'} <button class="b3" data-gkey="1" style="min-height:36px">${get(LSG)?'Change':'Add'} games key</button></p>
-  <p style="margin-top:22px"><button class="b3" data-tour="replay">Replay the tutorial</button></p>
-  <p style="margin-top:22px"><b>Backup.</b> The shelf is saved in this browser. Export a backup now and then, and import it to move the shelf to another phone or computer.</p>
-  <div class="alt"><button class="b2" id="bExport">Export backup</button><label>Import backup<input type="file" id="fImport" accept="application/json,.json"></label></div>
-  <p class="note" id="setNote"></p></div>`;
+  const on=gamesOn();
+  $('#panel').innerHTML=`<div class="small"><button class="close" data-x>Close</button><h2>Settings</h2>
+  ${msg?`<p class="status">${esc(msg)}</p>`:''}
+  <div class="setgroup"><h3>Your Emporium</h3>
+   <p class="note">Whose name goes at the top of the app.</p>
+   <form class="searchrow" id="nameForm"><input class="field" id="nameIn" maxlength="30" value="${esc(ownerName())}" aria-label="Your name"><button class="b1">Save</button></form>
+   <p class="note" id="nameNote">Shows as "${esc(poss(ownerName()))} DVD Emporium".</p></div>
+  <div class="setgroup"><h3>Movie key (TMDB)</h3>
+   <p class="note">Posters and movie details come from TMDB. Get a free key at <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a>.</p>
+   <form class="searchrow" id="keyForm"><input class="field" id="keyIn" type="password" autocomplete="off" value="${esc(get(LSK)||'')}" aria-label="TMDB key"><button class="b1">Save</button></form>
+   <p class="note" id="setNote"></p></div>
+  <div class="setgroup"><h3>Extras</h3>
+   <div class="switch"><span><b>Video games</b><br><span class="note">Also catalog Xbox, PlayStation and Switch games.</span></span><button class="toggle${on?' on':''}" id="gamesToggle" aria-pressed="${on}">${on?'On':'Off'}</button></div>
+   ${on?`<p class="note">Games key (RAWG): ${get(LSG)?'saved.':'not added yet.'} <button class="b3" data-gkey="1" style="min-height:36px">${get(LSG)?'Change':'Add'} key</button></p>`:''}
+   ${installEvt||(isIOS&&!standalone)?'<p><button class="b2" id="setInstall">Install on home screen</button></p>':''}</div>
+  <div class="setgroup"><h3>Backup</h3>
+   <p class="note">Your shelf is saved on this device. Export a backup now and then; import it to move your shelf to another phone.</p>
+   <div class="alt"><button class="b2" id="bExport">Export backup</button><label>Import backup<input type="file" id="fImport" accept="application/json,.json"></label></div></div>
+  <div class="setgroup"><button class="b3" data-tour="replay">Replay the tutorial</button></div></div>`;
   openSheet();
 }
 
@@ -719,11 +773,29 @@ function setMode(m){
   $('#typed').placeholder=m==='game'?'e.g. Halo Infinite':'e.g. Spirited Away';
   $('#typed').setAttribute('aria-label',m==='game'?'Game title':'Movie title');
   $('#bCover').querySelector('small').textContent=m==='game'?'Reads the game title off the front':'Reads the title off the front';
-  if(m==='game'&&!get(LSG))openGameKey();
+  if(m==='game'&&gamesOn()&&!get(LSG))openGameKey();
 }
 document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
-setMode(addMode==='game'&&!get(LSG)?'movie':addMode);
+setMode(addMode==='game'&&(!get(LSG)||!gamesOn())?'movie':addMode);
+applyName();applyGames();
 $('#kindF').addEventListener('change',e=>{st.kind=e.target.value;render()});
+function showView(v){
+  ['shelf','add','discover'].forEach(k=>{$('#view'+k[0].toUpperCase()+k.slice(1)).hidden=k!==v});
+  document.querySelectorAll('.tabbar [data-view]').forEach(b=>{if(b.dataset.view===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+  window.scrollTo({top:0});
+}
+document.querySelectorAll('.tabbar [data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+function filterCount(){return [st.kind,st.show,st.genre,st.fav?'1':'',st.sort!=='added'?'1':''].filter(Boolean).length}
+function syncFilterBtn(){const n=filterCount();$('#bFilters').textContent=n?`Filters (${n})`:'Filters';$('#bFilters').classList.toggle('on',!!n)}
+$('#bFilters').addEventListener('click',()=>{const f=$('#filters');f.hidden=!f.hidden;$('#bFilters').setAttribute('aria-expanded',!f.hidden)});
+$('#clearF').addEventListener('click',()=>{Object.assign(st,{kind:'',show:'',genre:'',fav:false,sort:'added'});$('#kindF').value='';$('#show').value='';$('#sort').value='added';$('#favOnly').setAttribute('aria-pressed','false');render()});
+function applyGames(){
+  const on=gamesOn(),has=items.some(isGame);
+  $('#modebar').hidden=!on;
+  $('#kindF').querySelector('option[value=game]').hidden=!on&&!has;
+  $('#kindF').querySelector('option[value=""]').textContent=on||has?'Movies, TV & games':'Movies & TV';
+  if(!on&&addMode==='game')setMode('movie');
+}
 $('#typedForm').addEventListener('submit',e=>{e.preventDefault();const t=$('#typed').value.trim();if(!t)return;$('#typed').value='';findAndPick(t,'')});
 $('#q').addEventListener('input',e=>{st.q=e.target.value;render()});
 $('#genre').addEventListener('change',e=>{st.genre=e.target.value;render()});
@@ -738,6 +810,9 @@ $('#sheet').addEventListener('click',async e=>{
   if(t.id==='torch'){const v=$('#vid'),tr=v&&v.srcObject&&v.srcObject.getVideoTracks()[0];if(tr){const on=t.dataset.on!=='1';tr.applyConstraints({advanced:[{torch:on}]}).catch(()=>{});t.dataset.on=on?'1':'';t.textContent=on?'Flashlight off':'Flashlight'}return}
   if(t.id==='scanAgain'){const b=$('#scanTitle');if(b)b.hidden=true;scanMsg('Hold the barcode inside the box, about a hand\'s length away.');startCamera();return}
   if(t.closest('[data-gkey]'))return openGameKey();
+  if(t.closest('[data-enable-games]')){set('dvdshelf.games','1');applyGames();const pg=window._pendingGame;window._pendingGame=null;if(pg)return findAndPick(pg.title,pg.code,'Found: '+pg.title.slice(0,80),true);return openSettings()}
+  if(t.id==='gamesToggle'){set('dvdshelf.games',gamesOn()?'':'1');applyGames();render();return openSettings(gamesOn()?'Games are on. Switch Adding to Games on the + Add tab.':'')}
+  if(t.id==='setInstall'){$('#bInstall').click();return}
   const tg=t.closest('[data-tour]');if(tg)return tourAct(tg.dataset.tour);
   if(t.id==='tourInstall'){$('#bInstall').click();return}
   if(t.closest('[data-clip]')){const dd=items.find(x=>x.id===openId);if(dd&&dd.clip){$('#panel').innerHTML=`<div class="small" style="max-width:880px"><button class="close" data-back>Back</button><h2>${esc(dd.title)}</h2><div class="vid"><video src="${esc(dd.clip)}" controls autoplay playsinline style="position:absolute;inset:0;width:100%;height:100%"></video></div></div>`;openSheet()}return}
@@ -770,6 +845,7 @@ $('#sheet').addEventListener('submit',e=>{
   if(f.id==='pickForm'){const q=$('#pickQ').value.trim();if(q)findAndPick(q,$('#panel').dataset.upc||'',null,$('#panel').dataset.game==='1')}
   if(f.id==='manualCode'){const c=$('#codeIn').value.replace(/\D/g,'');if(c.length>=8){stopScanner();lookupUPC(c)}}
   if(f.id==='scanTitle'){const q=f.querySelector('input').value.trim();if(q){const up=f.dataset.upc||'';stopScanner();findAndPick(q,up)}}
+  if(f.id==='nameForm'){const n=$('#nameIn').value.trim().slice(0,30);set('dvdshelf.name',n);applyName();$('#nameNote').textContent='Saved! It now says "'+poss(ownerName())+' DVD Emporium".';return}
   if(f.id==='gkeyForm'){const k=$('#gkeyIn').value.trim();if(!k){$('#gkeyNote').textContent='Paste the key first.';return}set(LSG,k);$('#gkeyNote').textContent='Saved! Now try that game again.';setTimeout(closeSheet,900);return}
   if(f.id==='keyForm'){const k=$('#keyIn').value.trim();if(!k){$('#setNote').textContent='Paste the key first.';return}set(LSK,k);$('#setNote').textContent='Saved! You are all set.';status(items.length?'All set.':'All set. Add your first DVD!');refreshArt();loadDiscover();setTimeout(closeSheet,900)}
 });
@@ -897,7 +973,7 @@ async function loadDiscover(){
     $('#trendRow').innerHTML=trend.map(r=>`<button class="tcard" data-prev="${esc(r.id)}"><div class="cover"><img alt="" loading="lazy" src="${esc(img(r.poster_path,'w185'))}">${items.some(x=>x.id===String(r.id))?'<span class="onshelf">On your shelf</span>':''}</div><b>${esc(r.title)}</b><span>${esc((r.release_date||'').slice(0,4))}</span></button>`).join('');
     $('#starRow').innerHTML=stars.map(p=>`<button class="star" data-star="${esc(p.id)}"><div class="face" style="background-image:url('${esc(img(p.profile_path,'w185'))}')"></div><b>${esc(p.name)}</b><span>${esc((p.known_for||[]).map(k=>k.title||k.name).filter(Boolean).slice(0,2).join(', '))}</span></button>`).join('');
     window._stars=stars;
-    $('#discover').hidden=!trend.length&&!stars.length;
+    $('#discover').hidden=!trend.length&&!stars.length;$('#discoverEmpty').hidden=!$('#discover').hidden;
     startMarquee();
   }catch(e){}
 }
@@ -931,7 +1007,10 @@ load();render();startMarquee();refreshArt();loadDiscover();
 /* ---------- first-run tutorial ---------- */
 function tourSteps(){
   const steps=[];
-  steps.push({t:"Welcome to your Emporium",b:`<p>This is your own DVD shelf. Every movie you own gets its poster, cast, trailer and behind-the-scenes trivia, and the art changes every time you open it.</p><p>This quick tour takes about a minute. You can skip it and replay it anytime from <b>Settings &amp; backup</b>.</p>`});
+  steps.push({t:"Welcome to your DVD Emporium",b:`<p>This is your own DVD shelf. Every movie you own gets its poster, cast, trailer and behind-the-scenes trivia, and the art changes every time you open it.</p>
+    <p><b>First, whose Emporium is this?</b></p>
+    <input class="field" id="tourName" maxlength="30" value="${esc(ownerName())}" aria-label="Your name">
+    <p class="note">You can change it anytime in Settings. The tour takes about a minute, and you can replay it from Settings too.</p>`});
   if(!standalone){
     if(isIOS)steps.push({t:"First, put it on your home screen",b:`<p>Do this <b>before</b> adding movies. On iPhone the home screen app keeps its own copy of your shelf, and it's the version your phone won't clear out.</p>
       <ol class="steps"><li>Tap the <b>Share</b> button (the square with an arrow pointing up). In Safari it's at the bottom, in Chrome next to the address bar.</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open the Emporium from its new icon. The tour picks up there.</li></ol>`});
@@ -941,22 +1020,21 @@ function tourSteps(){
   steps.push({t:"One-time setup: your movie key",key:1,b:`<p>Posters, cast and movie details come from TMDB, a free movie database. It needs a free key, just once.</p>
     <ol class="steps"><li>Make a free account at <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>.</li><li>Go to <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Settings → API</a> and request a key. Choose "Personal" use.</li><li>Copy the <b>API Key</b> and paste it here.</li></ol>
     <input class="field" id="tourKeyIn" type="password" autocomplete="off" placeholder="Paste your TMDB key" aria-label="TMDB key" value="${esc(get(LSK)||'')}">
-    <p class="note" id="tourKeyNote">${get(LSK)?'Key saved. You\'re all set.':'You can skip this and add it later in Settings &amp; backup.'}</p>`});
-  steps.push({t:"Adding your DVDs",b:`<div class="tips">
+    <p class="note" id="tourKeyNote">${get(LSK)?'Key saved. You\'re all set.':'You can skip this and add it later in Settings.'}</p>`});
+  steps.push({t:"Adding your DVDs",b:`<p>Tap <b>+ Add</b> at the bottom of the screen. There are three ways:</p><div class="tips">
     <div><b class="dot" style="background:var(--clay)"></b><span><b>Scan the barcode.</b> Point at the striped barcode on the back of the case. Hold it about a hand's length away and slide <b>Zoom</b> up if it's blurry. Use <b>Flashlight</b> in dim light. It grabs the barcode on its own once it's sharp.</span></div>
     <div><b class="dot" style="background:var(--sage)"></b><span><b>Photo of the cover.</b> Snap the front and pick the right movie from the matches.</span></div>
-    <div><b class="dot" style="background:var(--forest)"></b><span><b>Games too.</b> Switch <b>Adding</b> to <b>Games</b> for Xbox, PlayStation and Switch games. Game barcodes are spotted on their own. Games need a second free key from RAWG, and the app walks you through it the first time.</span></div>
     <div><b class="dot" style="background:var(--mustard)"></b><span><b>Type a title.</b> The fallback when a barcode isn't found. Add the year for remakes, like "Dune 2021".</span></div></div>`});
   steps.push({t:"Have it, watched it, loved it",b:`<p>Tap any movie on your shelf to open its page.</p><div class="tips">
     <div><b class="dot" style="background:var(--sage)"></b><span><b>I have it</b> and <b>Watched</b> are switches. Turn them on or off. Movies you don't own get a "Don't have" tag.</span></div>
-    <div><b class="dot" style="background:var(--mustard)"></b><span><b>Rate it</b> 1 to 5 stars and write a review. Your favorites land in <b>Meg's top 10</b> on the main page.</span></div>
-    <div><b class="dot" style="background:var(--clay)"></b><span>Use <b>Show</b> at the top of the shelf to see just what you have, what you want, or what you haven't watched yet.</span></div></div>`});
+    <div><b class="dot" style="background:var(--mustard)"></b><span><b>Rate it</b> 1 to 5 stars and write a review. Your favorites land in <b>${esc(poss(ownerName()))} top 10</b> on your shelf.</span></div>
+    <div><b class="dot" style="background:var(--clay)"></b><span>Tap <b>Filters</b> above your shelf to see just what you have, what you want, what you haven't watched yet, or one genre.</span></div></div>`});
   steps.push({t:"The fun stuff",b:`<div class="tips">
-    <div><b class="dot" style="background:var(--clay)"></b><span><b>Movie night.</b> Pick a mood and how much time you have, then spin for tonight's movie.</span></div>
+    <div><b class="dot" style="background:var(--clay)"></b><span><b>Movie night</b> (the button above your shelf). Pick a mood and how much time you have, then spin for tonight's movie.</span></div>
     <div><b class="dot" style="background:var(--sage)"></b><span><b>Trailers</b> play right on a movie's page.</span></div>
     <div><b class="dot" style="background:var(--mustard)"></b><span><b>Posters change</b> every visit. Find one you love in a movie's <b>Poster gallery</b> and tap it to pin it.</span></div>
-    <div><b class="dot" style="background:var(--forest)"></b><span><b>Trending</b> and <b>Stars of the week</b> are on the main page. Tap one to add it as <b>I have it</b>, <b>Watched it</b> or <b>Want it</b>.</span></div></div>`});
-  steps.push({t:"Keep your shelf safe",b:`<p>Your collection is saved on this phone. Every so often, open <b>Settings &amp; backup</b> and tap <b>Export backup</b>. If you ever switch phones, <b>Import backup</b> brings everything back.</p><p>That's it. Enjoy your Emporium!</p>`});
+    <div><b class="dot" style="background:var(--forest)"></b><span>The <b>Discover</b> tab has what's trending and the stars of the week. Tap one to add it as <b>I have it</b>, <b>Watched it</b> or <b>Want it</b>.</span></div></div>`});
+  steps.push({t:"Keep your shelf safe",b:`<p>Your collection is saved on this phone. Every so often, open <b>Settings</b> and tap <b>Export backup</b>. Settings is also where you can turn on cataloging for <b>video games</b>. If you ever switch phones, <b>Import backup</b> brings everything back.</p><p>That's it. Enjoy your Emporium!</p>`});
   return steps;
 }
 let tourI=0;
@@ -971,10 +1049,11 @@ function openTour(start){
   openSheet();
 }
 function tourAct(a){
-  if(a==='skip'){set('dvdshelf.tour','1');closeSheet();if(!get(LSK))status('One-time setup: open Settings and paste a free TMDB key so the app can look movies up.');return}
+  if(a==='skip'){if($('#tourName')){set('dvdshelf.name',$('#tourName').value.trim().slice(0,30));applyName()}set('dvdshelf.tour','1');closeSheet();if(!get(LSK))status('One-time setup: open Settings and paste a free TMDB key so the app can look movies up.');return}
   if(a==='replay')return openTour(0);
   if(a==='back')return openTour(tourI-1);
   if(a==='next'){
+    if($('#tourName')){set('dvdshelf.name',$('#tourName').value.trim().slice(0,30));applyName()}
     if($('#panel').dataset.tourKey){const k=($('#tourKeyIn')?.value||'').trim();if(k&&k!==get(LSK)){set(LSK,k);status('');refreshArt();loadDiscover()}}
     if(tourI>=tourSteps().length-1){set('dvdshelf.tour','1');closeSheet();status(items.length?'':'Add your first DVD to get started!');return}
     openTour(tourI+1);
