@@ -73,6 +73,15 @@ a{color:inherit}
 .rcard .cover{box-shadow:0 12px 24px #1f2a2640}
 .vid{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#000}
 .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tour h2{margin-right:70px}
+.tour p{margin:8px 0}
+.steps{padding-left:20px;display:grid;gap:8px;margin:12px 0}
+.tips{display:grid;gap:12px;margin:12px 0}
+.tips>div{display:grid;grid-template-columns:14px minmax(0,1fr);gap:12px;align-items:start}
+.dot{width:14px;height:14px;border-radius:50%;margin-top:5px}
+.dots{display:flex;gap:6px;justify-content:center;margin:18px 0 12px}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--clay);width:22px;border-radius:99px}
 .toprow{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
 .count{background:#f6f1ea;color:var(--forest);border-radius:999px;padding:4px 14px;font-weight:700}
 .ghost{background:transparent;color:#f6f1ea;border:2px solid #f6f1ea66;min-height:36px;padding:0 14px;font-size:14px}
@@ -579,6 +588,7 @@ function openSettings(msg){
   ${msg?`<p class="status err">${esc(msg)}</p>`:''}
   <p><b>TMDB key.</b> Movie details and posters come from TMDB. Get a free key at <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a> (make a free account, then request an API key). Paste either the "API Key" or the "API Read Access Token".</p>
   <form class="searchrow" id="keyForm"><input class="field" id="keyIn" type="password" autocomplete="off" value="${esc(get(LSK)||'')}" aria-label="TMDB key"><button class="b1">Save</button></form>
+  <p style="margin-top:22px"><button class="b3" data-tour="replay">Replay the tutorial</button></p>
   <p style="margin-top:22px"><b>Backup.</b> The shelf is saved in this browser. Export a backup now and then, and import it to move the shelf to another phone or computer.</p>
   <div class="alt"><button class="b2" id="bExport">Export backup</button><label>Import backup<input type="file" id="fImport" accept="application/json,.json"></label></div>
   <p class="note" id="setNote"></p></div>`;
@@ -587,7 +597,7 @@ function openSettings(msg){
 
 /* ---------- sheet plumbing ---------- */
 function openSheet(){$('#sheet').classList.add('open');const x=$('#panel [data-x]');x&&x.focus()}
-function closeSheet(){stopScanner();$('#sheet').classList.remove('open');openId=null}
+function closeSheet(){if($('#panel .tour'))set('dvdshelf.tour','1');stopScanner();$('#sheet').classList.remove('open');openId=null}
 
 /* ---------- events ---------- */
 $('#bScan').addEventListener('click',openScanner);
@@ -607,6 +617,8 @@ $('#sheet').addEventListener('click',async e=>{
   if(t.id==='sheet'||t.closest('[data-x]'))return closeSheet();
   if(t.id==='torch'){const v=$('#vid'),tr=v&&v.srcObject&&v.srcObject.getVideoTracks()[0];if(tr){const on=t.dataset.on!=='1';tr.applyConstraints({advanced:[{torch:on}]}).catch(()=>{});t.dataset.on=on?'1':'';t.textContent=on?'Flashlight off':'Flashlight'}return}
   if(t.id==='scanAgain'){const b=$('#scanTitle');if(b)b.hidden=true;scanMsg('Hold the barcode inside the box, about a hand\'s length away.');startCamera();return}
+  const tg=t.closest('[data-tour]');if(tg)return tourAct(tg.dataset.tour);
+  if(t.id==='tourInstall'){$('#bInstall').click();return}
   const tr=t.closest('[data-trailer]');if(tr){const dd=items.find(x=>x.id===openId);return playTrailer(tr.dataset.trailer,dd?dd.title+' trailer':'Trailer')}
   if(t.closest('[data-back]')){const id=lastDetail;return id?openDetail(id):closeSheet()}
   const mn=t.closest('[data-night]');if(mn)return nightAct(mn.dataset.night);
@@ -791,19 +803,59 @@ $('#discover').addEventListener('click',e=>{
 });
 
 load();render();startMarquee();refreshArt();loadDiscover();
-if(!get(LSK)){status('One-time setup: open Settings and paste a free TMDB key so the app can look movies up.');openWelcome()}
-function openWelcome(){
-  $('#panel').innerHTML=`<div class="small"><button class="close" data-x>Later</button><h2>Welcome to the Emporium</h2>
-  <p>One quick setup step and you're ready to start scanning. The app gets posters, cast and movie details from TMDB, a free movie database, and it needs a free key to do that.</p>
-  <ol style="padding-left:20px;display:grid;gap:8px;margin:14px 0">
-   <li>Make a free account at <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>.</li>
-   <li>Go to <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Settings → API</a> and request a key (choose "Personal" use).</li>
-   <li>Copy the <b>API Key</b> and paste it here.</li>
-  </ol>
-  <form class="searchrow" id="keyForm"><input class="field" id="keyIn" type="password" autocomplete="off" placeholder="Paste your TMDB key" aria-label="TMDB key"><button class="b1">Save</button></form>
-  <p class="note" id="setNote">You only do this once on each phone or computer. You can change it later in Settings &amp; backup.</p></div>`;
+/* ---------- first-run tutorial ---------- */
+function tourSteps(){
+  const steps=[];
+  steps.push({t:"Welcome to your Emporium",b:`<p>This is your own DVD shelf. Every movie you own gets its poster, cast, trailer and behind-the-scenes trivia, and the art changes every time you open it.</p><p>This quick tour takes about a minute. You can skip it and replay it anytime from <b>Settings &amp; backup</b>.</p>`});
+  if(!standalone){
+    if(isIOS)steps.push({t:"First, put it on your home screen",b:`<p>Do this <b>before</b> adding movies. On iPhone the home screen app keeps its own copy of your shelf, and it's the version your phone won't clear out.</p>
+      <ol class="steps"><li>Tap the <b>Share</b> button (the square with an arrow pointing up). In Safari it's at the bottom, in Chrome next to the address bar.</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open the Emporium from its new icon. The tour picks up there.</li></ol>`});
+    else steps.push({t:"Put it on your home screen",b:`<p>It works best as an app: full screen, its own icon, and your shelf still shows with no signal.</p>
+      ${installEvt?'<p><button class="b2" id="tourInstall">Install app</button></p>':'<p>Tap <b>Install app</b> at the top of the page, or open your browser menu and choose <b>Add to Home screen</b>.</p>'}`});
+  }
+  steps.push({t:"One-time setup: your movie key",key:1,b:`<p>Posters, cast and movie details come from TMDB, a free movie database. It needs a free key, just once.</p>
+    <ol class="steps"><li>Make a free account at <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>.</li><li>Go to <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Settings → API</a> and request a key. Choose "Personal" use.</li><li>Copy the <b>API Key</b> and paste it here.</li></ol>
+    <input class="field" id="tourKeyIn" type="password" autocomplete="off" placeholder="Paste your TMDB key" aria-label="TMDB key" value="${esc(get(LSK)||'')}">
+    <p class="note" id="tourKeyNote">${get(LSK)?'Key saved. You\'re all set.':'You can skip this and add it later in Settings &amp; backup.'}</p>`});
+  steps.push({t:"Adding your DVDs",b:`<div class="tips">
+    <div><b class="dot" style="background:var(--clay)"></b><span><b>Scan the barcode.</b> Point at the striped barcode on the back of the case. Hold it about a hand's length away and slide <b>Zoom</b> up if it's blurry. Use <b>Flashlight</b> in dim light. It grabs the barcode on its own once it's sharp.</span></div>
+    <div><b class="dot" style="background:var(--sage)"></b><span><b>Photo of the cover.</b> Snap the front and pick the right movie from the matches.</span></div>
+    <div><b class="dot" style="background:var(--mustard)"></b><span><b>Type a title.</b> The fallback when a barcode isn't found. Add the year for remakes, like "Dune 2021".</span></div></div>`});
+  steps.push({t:"Have it, watched it, loved it",b:`<p>Tap any movie on your shelf to open its page.</p><div class="tips">
+    <div><b class="dot" style="background:var(--sage)"></b><span><b>I have it</b> and <b>Watched</b> are switches. Turn them on or off. Movies you don't own get a "Don't have" tag.</span></div>
+    <div><b class="dot" style="background:var(--mustard)"></b><span><b>Rate it</b> 1 to 5 stars and write a review. Your favorites land in <b>Meg's top 10</b> on the main page.</span></div>
+    <div><b class="dot" style="background:var(--clay)"></b><span>Use <b>Show</b> at the top of the shelf to see just what you have, what you want, or what you haven't watched yet.</span></div></div>`});
+  steps.push({t:"The fun stuff",b:`<div class="tips">
+    <div><b class="dot" style="background:var(--clay)"></b><span><b>Movie night.</b> Pick a mood and how much time you have, then spin for tonight's movie.</span></div>
+    <div><b class="dot" style="background:var(--sage)"></b><span><b>Trailers</b> play right on a movie's page.</span></div>
+    <div><b class="dot" style="background:var(--mustard)"></b><span><b>Posters change</b> every visit. Find one you love in a movie's <b>Poster gallery</b> and tap it to pin it.</span></div>
+    <div><b class="dot" style="background:var(--forest)"></b><span><b>Trending</b> and <b>Stars of the week</b> are on the main page. Tap one to add it as <b>I have it</b>, <b>Watched it</b> or <b>Want it</b>.</span></div></div>`});
+  steps.push({t:"Keep your shelf safe",b:`<p>Your collection is saved on this phone. Every so often, open <b>Settings &amp; backup</b> and tap <b>Export backup</b>. If you ever switch phones, <b>Import backup</b> brings everything back.</p><p>That's it. Enjoy your Emporium!</p>`});
+  return steps;
+}
+let tourI=0;
+function openTour(start){
+  const steps=tourSteps();tourI=Math.max(0,Math.min(start||0,steps.length-1));
+  const st=steps[tourI],last=tourI===steps.length-1;
+  $('#panel').innerHTML=`<div class="small tour"><button class="close" data-tour="skip">${last?'Close':'Skip'}</button>
+  <p class="note" style="margin:0 0 6px">${tourI+1} of ${steps.length}</p><h2>${st.t}</h2>${st.b}
+  <div class="dots">${steps.map((_,i)=>`<i class="${i===tourI?'on':''}"></i>`).join('')}</div>
+  <div class="acts">${tourI?'<button class="toggle" data-tour="back">Back</button>':''}<button class="b1" data-tour="next">${last?"Let's go":st.key&&!get(LSK)?'Save and continue':'Next'}</button></div></div>`;
+  $('#panel').dataset.tourKey=st.key?'1':'';
   openSheet();
 }
+function tourAct(a){
+  if(a==='skip'){set('dvdshelf.tour','1');closeSheet();if(!get(LSK))status('One-time setup: open Settings and paste a free TMDB key so the app can look movies up.');return}
+  if(a==='replay')return openTour(0);
+  if(a==='back')return openTour(tourI-1);
+  if(a==='next'){
+    if($('#panel').dataset.tourKey){const k=($('#tourKeyIn')?.value||'').trim();if(k&&k!==get(LSK)){set(LSK,k);status('');refreshArt();loadDiscover()}}
+    if(tourI>=tourSteps().length-1){set('dvdshelf.tour','1');closeSheet();status(items.length?'':'Add your first DVD to get started!');return}
+    openTour(tourI+1);
+  }
+}
+if(!get('dvdshelf.tour'))openTour(0);
+else if(!get(LSK)){status('One-time setup: open Settings and paste a free TMDB key so the app can look movies up.');openTour(tourSteps().findIndex(x=>x.key))}
 }
 </script>
 </body>

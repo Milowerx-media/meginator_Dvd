@@ -12,6 +12,7 @@ Live at: https://milowerx-media.github.io/meginator_Dvd/
 - **Movie night picker:** choose a mood and how much time you have, then spin for a pick from your own shelf.
 - **My rating and review:** 1 to 5 stars and a written review for each movie, with a "Meg's top 10" row on the main page.
 - **Trailers:** watch a movie's trailer right inside the app.
+- **First-run tutorial:** walks through installing, the TMDB key, adding DVDs and the main features. Replay it from Settings & backup.
 - **Install as an app:** add it to the home screen. It opens full-screen and still shows the collection with no signal.
 - **Trending this week and Stars of the week:** the main page shows trending movie posters and popular actors, reshuffled every visit. Tap a star to see their best-known movies, or tap a poster to add it to the shelf.
 - **Poster gallery:** browse every poster for a movie and pin a favorite.
