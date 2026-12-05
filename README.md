@@ -40,6 +40,7 @@ The key is saved in that browser only, so it's a one-time step per phone or comp
 ## Good to know
 
 - The collection is saved in the browser. Use **Settings & backup → Export backup** now and then, and **Import backup** to move it to another device.
+- Barcode lookups can be slow because they go through a shared free relay. For fast scanning, set up your own free relay in about 5 minutes: see [relay/README.md](relay/README.md).
 - Barcode lookups use the free UPCitemdb service, which has a daily limit and doesn't know every DVD. If a barcode isn't found, type the title instead.
 - Cover reading works best on clear title text. You always pick the right movie from a list of matches.
 
@@ -47,6 +48,7 @@ The key is saved in that browser only, so it's a one-time step per phone or comp
 
 - `index.html`: the whole app
 - `manifest.json`, `sw.js`, `icon-*.png`: let it install as an app and work offline
+- `relay/`: optional Cloudflare Worker for fast barcode lookups
 - `.nojekyll`: tells GitHub Pages to serve the files as-is
 
 ## Credits
