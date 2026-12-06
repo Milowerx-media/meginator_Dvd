@@ -236,6 +236,14 @@ body.busying .sheet{padding-top:60px}
 @keyframes shimmer{from{background-position:100% 0}to{background-position:-100% 0}}
 .nofind{display:inline-block;color:var(--clay);font-size:15px;font-weight:500;animation:shake .45s}
 @keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.count{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px;padding:3px 6px}
+.count i{font-style:normal;opacity:.5;margin:0 2px}
+.cnt{background:none;color:var(--forest);min-height:36px;padding:0 8px;border-radius:999px;font-weight:700;font-size:15px;text-decoration:underline;text-decoration-color:#1f3b3440;text-underline-offset:4px}
+.cnt:hover{background:#1f3b3412}
+.cnt.on{background:var(--forest);color:#fff;text-decoration:none}
+.filterbanner{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:6px;padding-bottom:0;scroll-margin-top:12px}
+.filterbanner span{font-size:18px}
+.filterbanner b{font-family:'DM Serif Display',serif;font-weight:400;font-size:24px;color:var(--clay)}
 .credit{font-weight:700;color:var(--ink);margin:0 0 8px}
 .modebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:0}
 .modebar span{font-weight:700;color:var(--mute);margin-right:4px}
@@ -337,7 +345,7 @@ footer{color:var(--mute);font-size:13px}
   <div class="sign"><span class="bulbs" aria-hidden="true"></span><h1 id="appName">The Megan Milo DVD Emporium</h1></div>
   <p class="tag-line" id="funFact">Scan a DVD and it lands on your shelf with its poster, cast, trailer and trivia.</p>
   <div class="toprow">
-    <span class="count" id="count">Loading…</span>
+    <div class="count" id="count" role="group" aria-label="Your collection">Loading…</div>
     <button class="ghost" id="bInstall" hidden>Install app</button>
   </div>
   <button class="nowshowing" id="nowShowing" hidden></button>
@@ -363,6 +371,7 @@ footer{color:var(--mute);font-size:13px}
     <h2 id="topTitle">The Megan Milo's top 10</h2>
     <div class="strip" id="topRow"></div>
   </section>
+  <div class="band filterbanner" id="filterBanner" hidden><span>Showing: <b></b></span><button class="chip" id="showAll">Show everything</button></div>
   <section class="band shelf" id="shelf" aria-label="Collection"></section>
   <section class="band" id="shelfFind" hidden aria-label="Find something new"><h2 class="vh" id="shelfFindTitle" style="font-size:24px"></h2><p class="note" id="shelfLiveNote"></p><div class="live" id="shelfLive"></div></section>
   <section class="band discover" id="discover" hidden aria-label="Trending">
@@ -886,7 +895,12 @@ function render(){
   list.sort(by[st.sort]);
   const nh=items.filter(owns).length,nw=items.filter(d=>d.watched).length;
   syncFilterBtn();
-  $('#count').textContent=`${nh} on the shelf · ${nw} watched`+(items.length>nh?` · ${items.length-nh} not owned`:'');
+  const nwant=items.length-nh,nun=items.filter(d=>!d.watched).length;
+  const cb=(k,n,label)=>`<button class="cnt${st.show===k?' on':''}" data-show="${k}" aria-pressed="${st.show===k}">${n} ${label}</button>`;
+  $('#count').innerHTML=cb('have',nh,'on the shelf')+'<i>·</i>'+cb('watched',nw,'watched')+(nun&&nw?'<i>·</i>'+cb('unwatched',nun,'to watch'):'')+(nwant?'<i>·</i>'+cb('want',nwant,'not owned'):'');
+  const SHOWN={have:'On the shelf',watched:'Watched',unwatched:'Not watched yet',want:"Don't have it yet"};
+  const fb=$('#filterBanner');
+  if(st.show&&SHOWN[st.show]){fb.hidden=false;fb.querySelector('b').textContent=`${SHOWN[st.show]} (${list.length})`}else fb.hidden=true;
   const sh=$('#shelf');
   if(!items.length){sh.innerHTML='<div class="empty"><h2>The shelf is empty</h2><p>Search for a movie above, or tap <b>+ Add</b> at the bottom.</p></div>';return}
   if(!list.length){sh.innerHTML=st.q?'<div class="empty"><p>Not on your shelf yet. Look below to add it.</p></div>':'<div class="empty"><p>Nothing matches. Try a different filter.</p></div>';return}
@@ -1135,6 +1149,13 @@ $('#genre').addEventListener('change',e=>{st.genre=e.target.value;render()});
 $('#sort').addEventListener('change',e=>{st.sort=e.target.value;render()});
 $('#favOnly').addEventListener('click',e=>{st.fav=!st.fav;e.currentTarget.setAttribute('aria-pressed',st.fav);render()});
 $('#show').addEventListener('change',e=>{st.show=e.target.value;render()});
+function showOnly(k){
+  st.show=st.show===k?'':k;$('#show').value=st.show;
+  showView('shelf');render();
+  if(st.show){const t=$('#filterBanner');setTimeout(()=>t.scrollIntoView({behavior:REDUCE?'auto':'smooth',block:'start'}),30)}
+}
+$('#count').addEventListener('click',e=>{const b=e.target.closest('[data-show]');if(b)showOnly(b.dataset.show)});
+$('#showAll').addEventListener('click',()=>{st.show='';$('#show').value='';render()});
 $('#shelf').addEventListener('click',e=>{const b=e.target.closest('.case');if(b)openDetail(b.dataset.id)});
 
 $('#sheet').addEventListener('click',async e=>{
