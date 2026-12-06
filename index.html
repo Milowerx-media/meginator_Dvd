@@ -388,7 +388,7 @@ footer{color:var(--mute);font-size:13px}
   <div class="toprow">
     <div class="count" id="count" role="group" aria-label="Your collection">Loading…</div>
     <button class="ghost" id="bInstall" hidden>Install app</button>
-    <span class="ver" id="ver" title="App version">v1.31 · Dec 5</span>
+    <span class="ver" id="ver" title="App version">v1.32 · Dec 5</span>
   </div>
   <button class="nowshowing" id="nowShowing" hidden></button>
 </header>
@@ -1076,7 +1076,7 @@ function openDetail(id){
    ${onShelf?`<div class="hadd"><div class="mytoggles"><button class="mt${owns(d)?' on':''}" id="tHave" aria-pressed="${owns(d)}">${owns(d)?'✓ ':''}I have it</button><button class="mt${d.watched?' on':''}" id="tWatch" aria-pressed="${!!d.watched}">${d.watched?'✓ ':''}${G?'Played':'Watched'}</button><button class="mt fav${d.fav?' on':''}" id="tFav" aria-pressed="${!!d.fav}">${d.fav?'♥ Favorite':'♡ Favorite'}</button></div></div>`:`<div class="hadd"><p><b>Is this one yours?</b> Tap to add it.</p><div class="addbtns"><button class="ab ab1" data-pick="${esc(d.id)}">I have it</button><button class="ab ab2" data-pick="${esc(d.id)}" data-own="0" data-watched="1">${G?'Played it':'Watched it'}</button><button class="ab ab3" data-pick="${esc(d.id)}" data-own="0">Want it</button></div></div>`}
    ${d.overview?`<p class="hover-text">${esc(d.overview)}</p>`:''}</div></div>
   <div class="pbody">
-   ${(d.cast||[]).length?`<div><h3>Cast</h3><div class="castrow">${d.cast.map(c=>`<button class="person" data-person="${esc(c.pid||'')}" data-pname="${esc(c.name)}" aria-label="More about ${esc(c.name)}"><div class="face" style="${img(c.profile,'w185')?`background-image:url('${esc(img(c.profile,'w185'))}')`:''}"></div><b>${esc(c.name)}</b><span>${esc(c.character)}</span></button>`).join('')}</div></div>`:''}
+   ${(d.cast||[]).length?`<div><h3>Cast</h3><div class="castrow">${d.cast.map(c=>`<button class="person" data-person="${esc(c.pid||'')}" data-pname="${esc(c.name)}" data-pphoto="${esc(c.profile||'')}" aria-label="More about ${esc(c.name)}"><div class="face" style="${img(c.profile,'w185')?`background-image:url('${esc(img(c.profile,'w185'))}')`:''}"></div><b>${esc(c.name)}</b><span>${esc(c.character)}</span></button>`).join('')}</div></div>`:''}
    ${awardsHTML(d)}
    ${triviaHTML(d)}
    ${youtubeHTML(d)}
@@ -1125,7 +1125,7 @@ function openSettings(msg){
   <div class="setgroup"><h3>Backup</h3>
    <p class="note">Your shelf is saved on this device. Export a backup now and then; import it to move your shelf to another phone.</p>
    <div class="alt"><button class="b2" id="bExport">Export backup</button><label>Import backup<input type="file" id="fImport" accept="application/json,.json"></label></div></div>
-  <div class="setgroup"><p class="note" style="margin:0 0 10px">App version <b>v1.31</b>, updated Dec 5, 2026.</p><button class="b3" data-tour="replay">Replay the tutorial</button>
+  <div class="setgroup"><p class="note" style="margin:0 0 10px">App version <b>v1.32</b>, updated Dec 5, 2026.</p><button class="b3" data-tour="replay">Replay the tutorial</button>
    <p class="note" style="margin-top:12px">DVD Emporium is made by <a href="${CHANNEL}" target="_blank" rel="noopener">The Megan Milo</a>. Subscribe on YouTube for more.</p></div></div>`;
   openSheet();
 }
@@ -1405,7 +1405,7 @@ $('#sheet').addEventListener('click',async e=>{
   if(t.closest('[data-enable-games]')){set('dvdshelf.games','1');applyGames();const pg=window._pendingGame;window._pendingGame=null;if(pg)return findAndPick(pg.title,pg.code,'Found: '+pg.title.slice(0,80),true);return openSettings()}
   if(t.id==='gamesToggle'){set('dvdshelf.games',gamesOn()?'':'1');applyGames();render();return openSettings(gamesOn()?'Games are on. Switch Adding to Games on the + Add tab.':'')}
   if(t.id==='setInstall'){$('#bInstall').click();return}
-  const per=t.closest('[data-person]');if(per)return openPerson(per.dataset.person,per.dataset.pname);
+  const per=t.closest('[data-person]');if(per)return openPerson(per.dataset.person,per.dataset.pname,per.dataset.pphoto);
   const tg=t.closest('[data-tour]');if(tg)return tourAct(tg.dataset.tour);
   if(t.id==='tourInstall'){$('#bInstall').click();return}
   if(t.closest('[data-clip]')){const dd=items.find(x=>x.id===openId);if(dd&&dd.clip){$('#panel').innerHTML=`<div class="small" style="max-width:880px"><button class="close" data-back>Back</button><h2>${esc(dd.title)}</h2><div class="vid"><video src="${esc(dd.clip)}" controls autoplay playsinline style="position:absolute;inset:0;width:100%;height:100%"></video></div></div>`;openSheet()}return}
@@ -1589,7 +1589,7 @@ async function openPreview(id){return openPage(id)}
 /* ---------- actor pages: TMDB photo and films, Wikipedia for the story ---------- */
 async function wikiForPerson(p){
   let title='';
-  if(/^nm\d{5,10}$/.test(p.imdb_id||'')){
+  if(p&&/^nm\d{5,10}$/.test(p.imdb_id||'')){
     try{const q=`SELECT ?a WHERE{?i wdt:P345 "${p.imdb_id}". ?a schema:about ?i; schema:isPartOf <https://en.wikipedia.org/>.}`;
       const j=await (await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q))).json();
       const a=j.results?.bindings?.[0]?.a?.value;if(a)title=decodeURIComponent(a.split('/wiki/')[1]).replace(/_/g,' ')}catch(e){}
@@ -1603,33 +1603,46 @@ async function wikiForPerson(p){
 }
 const age=(b,d)=>{if(!b)return'';const B=new Date(b),D=d?new Date(d):new Date();let a=D.getFullYear()-B.getFullYear();if(D<new Date(D.getFullYear(),B.getMonth(),B.getDate()))a--;return a};
 const niceDate=s=>{if(!s)return'';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})};
-async function openPerson(pid,pname){
-  let p;
-  busyStart('Looking up '+(pname||'this actor')+'…');
+let personSeq=0;
+async function openPerson(pid,pname,photo){
+  const seq=++personSeq;
+  const face=p=>img(p,'w342')?`background-image:url('${esc(img(p,'w342'))}')`:'';
+  // show the page straight away, then fill it in
+  $('#panel').innerHTML=`<button class="close" data-back>Back</button>
+  <div class="hero"><div class="pgrid"><div class="pface" id="pFace" style="${face(photo)}"></div><div>
+   <h2 id="pName"></h2><div class="meta" id="pMeta"></div><div id="pFacts"><p class="note loading" style="color:#e9e3d6"><i class="minidisc"></i>Looking them up…</p></div></div></div></div>
+  <div class="pbody">
+   <div id="wikiSec"><h3>About</h3><p class="note loading"><i class="minidisc"></i>Reading up on them…</p></div>
+   <div id="pFilms"><h3>Known for</h3><div class="strip">${Array.from({length:4},()=>'<div class="tcard"><div class="skc"></div><div class="skl"></div></div>').join('')}</div></div>
+  </div>`;
+  $('#pName').textContent=pname||'';
+  openSheet();$('#sheet').scrollTop=0;
+  let p=null,err='';
   try{
     if(!pid&&pname){const r=await tmdb('/search/person',{query:pname});pid=r.results?.[0]?.id}
-    if(!pid)throw new Error('Could not find '+pname+'.');
-    p=await tmdb('/person/'+pid,{append_to_response:'movie_credits'});
-  }catch(e){busyEnd();status(e.message||'Could not open that actor.',true);return}
-  busyEnd();
-  const films=(p.movie_credits?.cast||[]).filter(m=>m.poster_path).sort((a,b)=>(b.vote_count||0)-(a.vote_count||0)).slice(0,14);
-  const born=p.birthday?`Born ${niceDate(p.birthday)}${p.place_of_birth?' in '+p.place_of_birth:''}${p.deathday?'':` (age ${age(p.birthday)})`}`:'';
-  const died=p.deathday?`Died ${niceDate(p.deathday)}${p.birthday?` (age ${age(p.birthday,p.deathday)})`:''}`:'';
-  $('#panel').innerHTML=`<button class="close" data-back>Back</button>
-  <div class="hero"><div class="pgrid"><div class="pface" style="${img(p.profile_path,'w342')?`background-image:url('${esc(img(p.profile_path,'w342'))}')`:''}"></div><div>
-   <h2>${esc(p.name)}</h2>
-   <div class="meta">${[p.known_for_department==='Acting'?'Actor':p.known_for_department].filter(Boolean).map(m=>`<span>${esc(m)}</span>`).join('')}</div>
-   ${born?`<p class="pfact">${esc(born)}</p>`:''}${died?`<p class="pfact">${esc(died)}</p>`:''}</div></div></div>
-  <div class="pbody">
-   <div id="wikiSec"><h3>About</h3><p class="note loading"><i class="minidisc"></i>Reading up on ${esc(p.name)}…</p></div>
-   ${films.length?`<div><h3>Known for</h3><div class="strip">${films.map(m=>{const on=items.some(x=>x.id===String(m.id));return `<button class="tcard" data-prev="${esc(m.id)}"><div class="cover"><img alt="" loading="lazy" src="${esc(img(m.poster_path,'w185'))}">${on?'<span class="onshelf">On your shelf</span>':''}</div><b>${esc(m.title)}</b><span>${esc([(m.release_date||'').slice(0,4),m.character?'as '+m.character:''].filter(Boolean).join(' · '))}</span></button>`}).join('')}</div></div>`:''}
-  </div>`;
-  openSheet();$('#panel').scrollIntoView?.({block:'start'});$('#sheet').scrollTop=0;
-  let w=null;try{w=await wikiForPerson(p)}catch(e){}
+    if(pid)p=await tmdb('/person/'+pid,{append_to_response:'movie_credits'});
+  }catch(e){err=e.message||'Could not reach TMDB.'}
+  if(seq!==personSeq||!$('#pFacts'))return;
+  if(p){
+    if(p.profile_path)$('#pFace').setAttribute('style',face(p.profile_path));
+    $('#pName').textContent=p.name||pname||'';
+    $('#pMeta').innerHTML=[p.known_for_department==='Acting'?'Actor':p.known_for_department].filter(Boolean).map(m=>`<span>${esc(m)}</span>`).join('');
+    const born=p.birthday?`Born ${niceDate(p.birthday)}${p.place_of_birth?' in '+p.place_of_birth:''}${p.deathday?'':` (age ${age(p.birthday)})`}`:'';
+    const died=p.deathday?`Died ${niceDate(p.deathday)}${p.birthday?` (age ${age(p.birthday,p.deathday)})`:''}`:'';
+    $('#pFacts').innerHTML=(born?`<p class="pfact"></p>`:'')+(died?`<p class="pfact"></p>`:'');
+    const pf=$('#pFacts').querySelectorAll('.pfact');let k=0;if(born)pf[k++].textContent=born;if(died)pf[k].textContent=died;
+    const films=(p.movie_credits?.cast||[]).filter(m=>m.poster_path).sort((a,b)=>(b.vote_count||0)-(a.vote_count||0)).slice(0,14);
+    $('#pFilms').innerHTML=films.length?`<h3>Known for</h3><div class="strip">${films.map(m=>{const on=items.some(x=>x.id===String(m.id));return `<button class="tcard" data-prev="${esc(m.id)}"><div class="cover"><img alt="" loading="lazy" src="${esc(img(m.poster_path,'w185'))}">${on?'<span class="onshelf">On your shelf</span>':''}</div><b>${esc(m.title)}</b><span>${esc([(m.release_date||'').slice(0,4),m.character?'as '+m.character:''].filter(Boolean).join(' · '))}</span></button>`}).join('')}</div>`:'';
+  }else{
+    $('#pFacts').innerHTML=`<p class="pfact"></p>`;$('#pFacts .pfact').textContent=err?'Couldn\'t load their details from TMDB right now.':'';
+    $('#pFilms').innerHTML='';
+  }
+  let w=null;try{w=await wikiForPerson(p||{name:pname})}catch(e){}
+  if(seq!==personSeq)return;
   const sec=$('#wikiSec');if(!sec)return;
-  if(w)sec.innerHTML=`<h3>About</h3>${w.text.map(t=>`<p class="wikip"></p>`).join('')}<p class="note">From <a href="${esc(w.url)}" target="_blank" rel="noopener">Wikipedia</a>. <a href="${esc(w.url)}" target="_blank" rel="noopener"><b>Read the full article</b></a></p>`,sec.querySelectorAll('.wikip').forEach((el,i)=>el.textContent=w.text[i]);
-  else if(p.biography)sec.innerHTML=`<h3>About</h3><p class="wikip"></p><p class="note">From TMDB.</p>`,sec.querySelector('.wikip').textContent=p.biography.split('\n').filter(Boolean).slice(0,3).join(' ');
-  else sec.innerHTML='<h3>About</h3><p class="note">No biography found for this one.</p>';
+  if(w){sec.innerHTML=`<h3>About</h3>${w.text.map(()=>'<p class="wikip"></p>').join('')}<p class="note">From <a href="${esc(w.url)}" target="_blank" rel="noopener">Wikipedia</a>. <a href="${esc(w.url)}" target="_blank" rel="noopener"><b>Read the full article</b></a></p>`;sec.querySelectorAll('.wikip').forEach((el,i)=>el.textContent=w.text[i])}
+  else if(p&&p.biography){sec.innerHTML=`<h3>About</h3><p class="wikip"></p><p class="note">From TMDB.</p>`;sec.querySelector('.wikip').textContent=p.biography.split('\n').filter(Boolean).slice(0,3).join(' ')}
+  else{const q=encodeURIComponent(pname||'');sec.innerHTML=`<h3>About</h3><p class="note">No biography found here. <a href="https://en.wikipedia.org/w/index.php?search=${q}" target="_blank" rel="noopener"><b>Search Wikipedia</b></a></p>`}
 }
 async function openStar(id){
   const p=(window._stars||[]).find(x=>String(x.id)===String(id));if(!p)return;
@@ -1644,7 +1657,7 @@ $('#topTen').addEventListener('click',e=>{const b=e.target.closest('[data-mine]'
 $('#keyCardBtn').addEventListener('click',()=>openSettings());
 $('#discover').addEventListener('click',e=>{
   const t=e.target.closest('[data-prev]');if(t)return openPreview(t.dataset.prev);
-  const s=e.target.closest('[data-star]');if(s){const st=(window._stars||[]).find(x=>String(x.id)===s.dataset.star);return openPerson(s.dataset.star,st?.name)}
+  const s=e.target.closest('[data-star]');if(s){const st=(window._stars||[]).find(x=>String(x.id)===s.dataset.star);return openPerson(s.dataset.star,st?.name,st?.profile_path)}
 });
 
 load();render();startMarquee();refreshArt();loadDiscover();startFacts();
