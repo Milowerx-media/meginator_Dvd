@@ -702,7 +702,7 @@ async function addMovie(tmdbId,upc,opts={},btn){
   const d=Object.assign(m,{upc,addedAt:Date.now(),watched:!!opts.watched,own:opts.own!==false,fav:false,notes:''});
   if(isGame(d))d.myPlat=plat&&d.plats.some(p=>p.toLowerCase().includes(plat.toLowerCase().split(' ')[0]))?(d.plats.find(p=>p===plat)||plat):(d.plats.length===1?d.plats[0]:plat);
   items.push(d);save();render();startMarquee();startFacts();
-  $('#typed').value='';$('#liveResults').innerHTML='';$('#q').value='';st.q='';$('#shelfFind').hidden=true;$('#shelfLive').innerHTML='';render();
+  markOnShelf();
   status(`Added ${d.title}${d.year?' ('+d.year+')':''}.`);
   const done=!opts.own&&!opts.watched?'On your wish list!':opts.own===false?'Logged!':'Added!';
   if(btn){
@@ -1092,8 +1092,16 @@ function openSettings(msg){
 }
 
 /* ---------- sheet plumbing ---------- */
-function openSheet(){$('#sheet').classList.add('open');const x=$('#panel [data-x]');x&&x.focus()}
-function closeSheet(){if($('#panel .tour'))set('dvdshelf.tour','1');stopScanner();$('#sheet').classList.remove('open');openId=null}
+function markOnShelf(){
+  document.querySelectorAll('.lr[data-live],.tcard[data-prev]').forEach(b=>{
+    const id=b.dataset.live||b.dataset.prev,on=items.some(x=>x.id===String(id)),tag=b.querySelector('.onshelf');
+    if(on&&!tag)b.querySelector('.cover')?.insertAdjacentHTML('beforeend','<span class="onshelf">On your shelf</span>');
+    if(!on&&tag)tag.remove();
+  });
+}
+let sheetScroll=null;
+function openSheet(){if(!$('#sheet').classList.contains('open'))sheetScroll=window.scrollY;$('#sheet').classList.add('open');const x=$('#panel [data-x]');x&&x.focus()}
+function closeSheet(){if($('#panel .tour'))set('dvdshelf.tour','1');stopScanner();$('#sheet').classList.remove('open');openId=null;markOnShelf();if(sheetScroll!=null){const y=sheetScroll;sheetScroll=null;requestAnimationFrame(()=>window.scrollTo(0,y))}}
 
 /* ---------- events ---------- */
 $('#bScan').addEventListener('click',openScanner);
