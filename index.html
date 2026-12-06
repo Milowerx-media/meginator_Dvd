@@ -244,6 +244,14 @@ body.busying .sheet{padding-top:60px}
 .filterbanner{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:6px;padding-bottom:0;scroll-margin-top:12px}
 .filterbanner span{font-size:18px}
 .filterbanner b{font-family:'DM Serif Display',serif;font-weight:400;font-size:24px;color:var(--clay)}
+.cell{display:flex;flex-direction:column;transition:opacity .35s,transform .35s}
+.cell.leaving{opacity:0;transform:scale(.8) translateY(20px)}
+.quick{display:flex;gap:6px;padding:8px 10px 0;flex-wrap:wrap}
+.qb{flex:1 1 0;min-height:38px;padding:0 8px;font-size:13px;border-radius:999px;background:var(--card);color:var(--ink);border:2px solid var(--line);white-space:nowrap}
+.qb.on{background:var(--sage);border-color:var(--sage);color:#fff}
+.qb:active{transform:scale(.94)}
+.toast.withundo{display:flex;align-items:center;justify-content:space-between;gap:14px;white-space:normal;text-align:left;width:min(360px,92vw);border-radius:18px}
+.toast .undo{background:#f6f1ea;color:var(--forest);min-height:34px;padding:0 14px;font-size:14px;flex:none}
 .credit{font-weight:700;color:var(--ink);margin:0 0 8px}
 .modebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:0}
 .modebar span{font-weight:700;color:var(--mute);margin-right:4px}
@@ -903,8 +911,9 @@ function render(){
   if(st.show&&SHOWN[st.show]){fb.hidden=false;fb.querySelector('b').textContent=`${SHOWN[st.show]} (${list.length})`}else fb.hidden=true;
   const sh=$('#shelf');
   if(!items.length){sh.innerHTML='<div class="empty"><h2>The shelf is empty</h2><p>Search for a movie above, or tap <b>+ Add</b> at the bottom.</p></div>';return}
-  if(!list.length){sh.innerHTML=st.q?'<div class="empty"><p>Not on your shelf yet. Look below to add it.</p></div>':'<div class="empty"><p>Nothing matches. Try a different filter.</p></div>';return}
-  sh.innerHTML=list.map((d,i)=>`<button class="case" data-id="${esc(d.id)}" style="--i:${i%12}"><div class="dvd">${coverHTML(d,'w342',true)}</div><div class="plank"></div><h3>${esc(d.title)}</h3><span>${esc(isGame(d)?(d.myPlat||'Game'):d.year||'')}${d.watched?(isGame(d)?' · played':' · watched'):''}</span>${d.stars?`<span class="mini" aria-label="${d.stars} stars">${'★'.repeat(d.stars)}${'☆'.repeat(5-d.stars)}</span>`:''}</button>`).join('');
+  if(!list.length){sh.innerHTML=st.q?'<div class="empty"><p>Not on your shelf yet. Look below to add it.</p></div>':(st.show?'<div class="empty"><p>Nothing here right now. Tap <b>Show everything</b> to see the whole shelf.</p></div>':'<div class="empty"><p>Nothing matches. Try a different filter.</p></div>');return}
+  const quick=d=>{const G=isGame(d),o=owns(d),w=!!d.watched;return `<div class="quick" role="group" aria-label="Move ${esc(d.title)}"><button class="qb${o?' on':''}" data-q="own" data-id="${esc(d.id)}" aria-pressed="${o}">${o?'✓ ':''}Have it</button><button class="qb${w?' on':''}" data-q="watched" data-id="${esc(d.id)}" aria-pressed="${w}">${w?'✓ ':''}${G?'Played':'Watched'}</button></div>`};
+  sh.innerHTML=list.map((d,i)=>`<div class="cell" data-cell="${esc(d.id)}"><button class="case" data-id="${esc(d.id)}" style="--i:${i%12}"><div class="dvd">${coverHTML(d,'w342',true)}</div><div class="plank"></div><h3>${esc(d.title)}</h3><span>${esc(isGame(d)?(d.myPlat||'Game'):d.year||'')}${d.watched?(isGame(d)?' · played':' · watched'):''}</span>${d.stars?`<span class="mini" aria-label="${d.stars} stars">${'★'.repeat(d.stars)}${'☆'.repeat(5-d.stars)}</span>`:''}</button>${st.show?quick(d):''}</div>`).join('');
   renderTop();
   renderBadges(false);
 }
@@ -918,7 +927,11 @@ function confetti(n=70){
   box.appendChild(frag);setTimeout(()=>{box.innerHTML=''},3400);
 }
 let toastT=null;
-function toast(msg,big){const t=$('#toast');t.textContent=msg;t.className='toast'+(big?' big':'');t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},big?3600:2600)}
+function toast(msg,big,undo){
+  const t=$('#toast');t.textContent=msg;t.className='toast'+(big?' big':'')+(undo?' withundo':'');t.hidden=false;
+  if(undo){const b=document.createElement('button');b.textContent='Undo';b.className='undo';b.onclick=()=>{t.hidden=true;undo()};t.appendChild(b)}
+  clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},undo?5000:big?3600:2600);
+}
 const BADGES=[
   {k:'first',n:'Opening night',d:'Added your first DVD',t:i=>i.filter(owns).length>=1},
   {k:'ten',n:'Collector',d:'10 on the shelf',t:i=>i.filter(owns).length>=10},
@@ -1156,7 +1169,24 @@ function showOnly(k){
 }
 $('#count').addEventListener('click',e=>{const b=e.target.closest('[data-show]');if(b)showOnly(b.dataset.show)});
 $('#showAll').addEventListener('click',()=>{st.show='';$('#show').value='';render()});
-$('#shelf').addEventListener('click',e=>{const b=e.target.closest('.case');if(b)openDetail(b.dataset.id)});
+$('#shelf').addEventListener('click',e=>{
+  const q=e.target.closest('[data-q]');
+  if(q){
+    const d=items.find(x=>x.id===q.dataset.id);if(!d)return;
+    const before={own:d.own,watched:d.watched},G=isGame(d);
+    let msg;
+    if(q.dataset.q==='own'){d.own=!owns(d);msg=d.own?`${d.title} is on your shelf.`:`${d.title} moved to Don't have it yet.`}
+    else{d.watched=!d.watched;msg=d.watched?`${d.title} marked ${G?'played':'watched'}.`:`${d.title} moved to Not ${G?'played':'watched'} yet.`}
+    save();
+    const stillFits=(st.show==='have'&&owns(d))||(st.show==='want'&&!owns(d))||(st.show==='watched'&&d.watched)||(st.show==='unwatched'&&!d.watched);
+    const cell=q.closest('.cell');
+    if(!stillFits&&cell&&!REDUCE){cell.classList.add('leaving');setTimeout(render,380)}else render();
+    toast(msg,false,()=>{Object.assign(d,before);save();render()});
+    renderBadges(true);
+    return;
+  }
+  const b=e.target.closest('.case');if(b)openDetail(b.dataset.id);
+});
 
 $('#sheet').addEventListener('click',async e=>{
   const t=e.target;
