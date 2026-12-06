@@ -332,7 +332,7 @@ footer{color:var(--mute);font-size:13px}
 
 <main id="viewShelf" class="view">
   <section class="band tools" aria-label="Find on the shelf">
-    <input id="q" type="search" placeholder="Search your shelf">
+    <input id="q" type="search" placeholder="Search your shelf or find a movie" enterkeyhint="search">
     <button class="chip" id="bFilters" aria-expanded="false">Filters</button>
     <button class="chip night" id="bSurprise" hidden>Movie night</button>
   </section>
@@ -350,6 +350,7 @@ footer{color:var(--mute);font-size:13px}
     <div class="strip" id="topRow"></div>
   </section>
   <section class="band shelf" id="shelf" aria-label="Collection"></section>
+  <section class="band" id="shelfFind" hidden aria-label="Find something new"><h2 class="vh" id="shelfFindTitle" style="font-size:24px"></h2><p class="note" id="shelfLiveNote"></p><div class="live" id="shelfLive"></div></section>
   <section class="band discover" id="discover" hidden aria-label="Trending">
     <h2>Trending this week</h2>
     <div class="strip" id="trendRow"></div>
@@ -655,7 +656,7 @@ async function addMovie(tmdbId,upc,opts={},btn){
   const d=Object.assign(m,{upc,addedAt:Date.now(),watched:!!opts.watched,own:opts.own!==false,fav:false,notes:''});
   if(isGame(d))d.myPlat=plat&&d.plats.some(p=>p.toLowerCase().includes(plat.toLowerCase().split(' ')[0]))?(d.plats.find(p=>p===plat)||plat):(d.plats.length===1?d.plats[0]:plat);
   items.push(d);save();render();startMarquee();startFacts();
-  $('#typed').value='';$('#liveResults').innerHTML='';
+  $('#typed').value='';$('#liveResults').innerHTML='';$('#q').value='';st.q='';$('#shelfFind').hidden=true;$('#shelfLive').innerHTML='';render();
   status(`Added ${d.title}${d.year?' ('+d.year+')':''}.`);
   const done=!opts.own&&!opts.watched?'On your wish list!':opts.own===false?'Logged!':'Added!';
   if(btn){
@@ -874,7 +875,7 @@ function render(){
   $('#count').textContent=`${nh} on the shelf · ${nw} watched`+(items.length>nh?` · ${items.length-nh} not owned`:'');
   const sh=$('#shelf');
   if(!items.length){sh.innerHTML='<div class="empty"><h2>The shelf is empty</h2><p>Tap <b>+ Add</b> at the bottom to scan your first DVD.</p></div>';return}
-  if(!list.length){sh.innerHTML='<div class="empty"><p>Nothing matches. Try a different search or filter.</p></div>';return}
+  if(!list.length){sh.innerHTML=st.q?'<div class="empty"><p>Not on your shelf yet. Look below to add it.</p></div>':'<div class="empty"><p>Nothing matches. Try a different filter.</p></div>';return}
   sh.innerHTML=list.map((d,i)=>`<button class="case" data-id="${esc(d.id)}" style="--i:${i%12}"><div class="dvd">${coverHTML(d,'w342',true)}</div><div class="plank"></div><h3>${esc(d.title)}</h3><span>${esc(isGame(d)?(d.myPlat||'Game'):d.year||'')}${d.watched?(isGame(d)?' · played':' · watched'):''}</span>${d.stars?`<span class="mini" aria-label="${d.stars} stars">${'★'.repeat(d.stars)}${'☆'.repeat(5-d.stars)}</span>`:''}</button>`).join('');
   renderTop();
   renderBadges(false);
@@ -1077,22 +1078,32 @@ function applyGames(){
 }
 /* live search as you type, straight from TMDB (no barcode needed) */
 let liveT=null,liveSeq=0;
-async function liveSearch(q){
-  const seq=++liveSeq,box=$('#liveResults');
-  if(q.length<2){box.innerHTML='';$('#liveNote').textContent='Results show up as you type. Tap one to see it and add it.';return}
-  if(!get(addMode==='game'?LSG:LSK)){box.innerHTML='';$('#liveNote').textContent=addMode==='game'?'Add your free games key in Settings to search games.':'Add your free movie key in Settings to search.';return}
-  $('#liveNote').innerHTML='<span class="loading"><i class="minidisc"></i>Searching…</span>';
+const liveSeqs={};
+async function liveSearch(q,boxSel='#liveResults',noteSel='#liveNote',idle='Results show up as you type. Tap one to see it and add it.'){
+  const seq=liveSeqs[boxSel]=(liveSeqs[boxSel]||0)+1,box=$(boxSel),note=$(noteSel);
+  const game=boxSel==='#liveResults'&&addMode==='game';
+  if(q.length<2){box.innerHTML='';note.textContent=idle;return}
+  if(!get(game?LSG:LSK)){box.innerHTML='';note.textContent=game?'Add your free games key in Settings to search games.':'Add your free movie key (TMDB) in Settings to search for new movies.';return}
+  note.innerHTML='<span class="loading"><i class="minidisc"></i>Searching…</span>';
   try{
-    const res=addMode==='game'?await searchGames(q):await searchMovies(q);
-    if(seq!==liveSeq)return;
-    $('#liveNote').textContent=res.length?'Tap the right one.':'No matches yet. Keep typing, or try fewer words.';
+    const res=game?await searchGames(q):await searchMovies(q);
+    if(seq!==liveSeqs[boxSel])return;
+    note.textContent=res.length?'Tap the right one to see it and add it.':'No matches yet. Keep typing, or try fewer words.';
     box.innerHTML=res.slice(0,12).map(r=>{const on=items.some(x=>x.id===String(r.id));return `<button class="lr" data-live="${esc(r.id)}"><div class="cover">${img(r.poster_path,'w185')?`<img alt="" loading="lazy" src="${esc(img(r.poster_path,'w185'))}">`:`<div class="ph">${esc(r.title)}</div>`}${on?'<span class="onshelf">On your shelf</span>':''}</div><b>${esc(r.title)}</b><span>${esc([(r.release_date||'').slice(0,4),r.kind==='tv'?'TV series':'',r.kind==='game'?(r.plats||[]).slice(0,2).join(', '):''].filter(Boolean).join(' · '))}</span></button>`}).join('');
-  }catch(e){if(seq===liveSeq)$('#liveNote').textContent=e.message||'Search failed.'}
+  }catch(e){if(seq===liveSeqs[boxSel])note.textContent=e.message||'Search failed.'}
 }
 $('#typed').addEventListener('input',e=>{clearTimeout(liveT);const q=e.target.value.trim();liveT=setTimeout(()=>liveSearch(q),280)});
 $('#liveResults').addEventListener('click',e=>{const b=e.target.closest('[data-live]');if(b)openPage(b.dataset.live)});
 $('#typedForm').addEventListener('submit',e=>{e.preventDefault();const t=$('#typed').value.trim();if(!t)return;clearTimeout(liveT);liveSearch(t);$('#typed').blur()});
-$('#q').addEventListener('input',e=>{st.q=e.target.value;render()});
+let shelfT=null;
+$('#q').addEventListener('input',e=>{
+  st.q=e.target.value;render();
+  const q=e.target.value.trim();$('#shelfFind').hidden=q.length<2;
+  $('#shelfFindTitle').textContent=q.length<2?'':'Add something new: "'+q.slice(0,40)+'"';
+  clearTimeout(shelfT);shelfT=setTimeout(()=>liveSearch(q,'#shelfLive','#shelfLiveNote',''),300);
+});
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(shelfT);liveSearch(e.target.value.trim(),'#shelfLive','#shelfLiveNote','');e.target.blur()}});
+$('#shelfLive').addEventListener('click',e=>{const b=e.target.closest('[data-live]');if(b)openPage(b.dataset.live)});
 $('#genre').addEventListener('change',e=>{st.genre=e.target.value;render()});
 $('#sort').addEventListener('change',e=>{st.sort=e.target.value;render()});
 $('#favOnly').addEventListener('click',e=>{st.fav=!st.fav;e.currentTarget.setAttribute('aria-pressed',st.fav);render()});
