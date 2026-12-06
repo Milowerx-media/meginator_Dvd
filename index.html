@@ -252,6 +252,11 @@ body.busying .sheet{padding-top:60px}
 .qb:active{transform:scale(.94)}
 .toast.withundo{display:flex;align-items:center;justify-content:space-between;gap:14px;white-space:normal;text-align:left;width:min(360px,92vw);border-radius:18px}
 .toast .undo{background:#f6f1ea;color:var(--forest);min-height:34px;padding:0 14px;font-size:14px;flex:none}
+.mytoggles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mt{min-height:50px;border-radius:16px;font-size:14px;padding:0 6px;white-space:nowrap;background:#ffffff1f;color:#f6f1ea;border:2px solid #f6f1ea66;transition:background .25s,transform .15s}
+.mt:active{transform:scale(.95)}
+.mt.on{background:#3f9c6d;border-color:#3f9c6d;color:#fff;box-shadow:0 4px 0 #2b6f4c}
+.mt.fav.on{background:var(--clay);border-color:var(--clay);box-shadow:0 4px 0 #9c5040}
 .credit{font-weight:700;color:var(--ink);margin:0 0 8px}
 .modebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:0}
 .modebar span{font-weight:700;color:var(--mute);margin-right:4px}
@@ -1020,7 +1025,7 @@ function openDetail(id){
    <h2>${esc(d.title)}</h2>${d.tagline?`<p class="tag">${esc(d.tagline)}</p>`:''}
    <div class="meta">${meta.map(m=>`<span>${esc(m)}</span>`).join('')}</div>
    ${d.director?`<p><b>${G?'Developed by':d.kind==='tv'?'Created by':'Directed by'}</b> ${esc(d.director)}</p>`:''}${G&&d.publisher?`<p><b>Published by</b> ${esc(d.publisher)}</p>`:''}</div>
-   ${onShelf?'':`<div class="hadd"><p><b>Is this one yours?</b> Tap to add it.</p><div class="addbtns"><button class="ab ab1" data-pick="${esc(d.id)}">I have it</button><button class="ab ab2" data-pick="${esc(d.id)}" data-own="0" data-watched="1">${G?'Played it':'Watched it'}</button><button class="ab ab3" data-pick="${esc(d.id)}" data-own="0">Want it</button></div></div>`}
+   ${onShelf?`<div class="hadd"><div class="mytoggles"><button class="mt${owns(d)?' on':''}" id="tHave" aria-pressed="${owns(d)}">${owns(d)?'✓ ':''}I have it</button><button class="mt${d.watched?' on':''}" id="tWatch" aria-pressed="${!!d.watched}">${d.watched?'✓ ':''}${G?'Played':'Watched'}</button><button class="mt fav${d.fav?' on':''}" id="tFav" aria-pressed="${!!d.fav}">${d.fav?'♥ Favorite':'♡ Favorite'}</button></div></div>`:`<div class="hadd"><p><b>Is this one yours?</b> Tap to add it.</p><div class="addbtns"><button class="ab ab1" data-pick="${esc(d.id)}">I have it</button><button class="ab ab2" data-pick="${esc(d.id)}" data-own="0" data-watched="1">${G?'Played it':'Watched it'}</button><button class="ab ab3" data-pick="${esc(d.id)}" data-own="0">Want it</button></div></div>`}
    ${d.overview?`<p class="hover-text">${esc(d.overview)}</p>`:''}</div></div>
   <div class="pbody">
    ${(d.cast||[]).length?`<div><h3>Cast</h3><div class="castrow">${d.cast.map(c=>`<div class="person"><div class="face" style="${img(c.profile,'w185')?`background-image:url('${esc(img(c.profile,'w185'))}')`:''}"></div><b>${esc(c.name)}</b><span>${esc(c.character)}</span></div>`).join('')}</div></div>`:''}
@@ -1036,9 +1041,6 @@ function openDetail(id){
     <textarea id="review" placeholder="${G?'What did you think? Best level, favorite moment…':'What did you think? Favorite scene, best line…'}" style="margin-top:10px">${esc(d.review||'')}</textarea></div>
    <div><h3>Notes</h3><textarea id="notes" placeholder="Who lent it, which edition…">${esc(d.notes||'')}</textarea></div>
    <div class="acts">
-    <button class="toggle${owns(d)?' on':''}" id="tHave" aria-pressed="${owns(d)}">${owns(d)?'✓ I have it':'I have it'}</button>
-    <button class="toggle${d.watched?' on':''}" id="tWatch" aria-pressed="${!!d.watched}">${d.watched?'✓ '+(G?'Played':'Watched'):(G?'Played':'Watched')}</button>
-    <button class="b2" id="tFav">${d.fav?'Remove favorite':'Make favorite'}</button>
     ${d.trailer?`<button class="b1" data-trailer="${esc(d.trailer)}">▶ Watch trailer</button>`:''}${d.clip?`<button class="b1" data-clip="1">▶ Watch trailer</button>`:''}
     ${G?(d.slug&&/^[\w-]+$/.test(d.slug)?`<a class="imdb" href="https://rawg.io/games/${esc(d.slug)}" target="_blank" rel="noopener">Open on RAWG</a>`:''):`<a class="imdb" href="${esc(imdb)}" target="_blank" rel="noopener">Open on IMDb</a>`}
     <button class="b3" id="tDel">Remove from shelf</button>
@@ -1216,9 +1218,20 @@ $('#sheet').addEventListener('click',async e=>{
   if(t.id==='tShuffle'){delete d.pinned;delete shuffled[d.id];save();render();openDetail(d.id);return}
   if(!items.includes(d))return;
   const sb=t.closest('[data-stars]');if(sb){const n=Number(sb.dataset.stars);d.stars=n||undefined;d.ratedAt=Date.now();if(n&&!d.watched)d.watched=true;save();render();openDetail(d.id);status(n?`Rated ${d.title} ${n} star${n>1?'s':''}.`:'Rating cleared.');if(n===5)confetti(40);renderBadges(true);return}
-  if(t.id==='tWatch'){d.watched=!d.watched;save();render();openDetail(d.id)}
-  if(t.id==='tHave'){d.own=!owns(d);save();render();openDetail(d.id);status(d.own?`${d.title} is in the collection.`:`${d.title} moved to don't have yet.`)}
-  if(t.id==='tFav'){d.fav=!d.fav;save();render();openDetail(d.id)}
+  const tg2=t.closest('#tWatch,#tHave,#tFav');
+  if(tg2){
+    const G=isGame(d);
+    if(tg2.id==='tWatch')d.watched=!d.watched;
+    if(tg2.id==='tHave')d.own=!owns(d);
+    if(tg2.id==='tFav')d.fav=!d.fav;
+    save();render();renderBadges(true);
+    const on=tg2.id==='tWatch'?!!d.watched:tg2.id==='tHave'?owns(d):!!d.fav;
+    tg2.classList.toggle('on',on);tg2.setAttribute('aria-pressed',on);
+    tg2.textContent=tg2.id==='tFav'?(on?'♥ Favorite':'♡ Favorite'):(on?'✓ ':'')+(tg2.id==='tHave'?'I have it':(G?'Played':'Watched'));
+    tg2.animate&&!REDUCE&&tg2.animate([{transform:'scale(.9)'},{transform:'scale(1.06)'},{transform:'scale(1)'}],{duration:300,easing:'ease-out'});
+    toast(tg2.id==='tHave'?(on?`${d.title} is on your shelf.`:`${d.title} moved to Don't have it yet.`):tg2.id==='tWatch'?(on?`Marked ${G?'played':'watched'}.`:`Marked not ${G?'played':'watched'} yet.`):(on?'Added to favorites.':'Removed from favorites.'));
+    return;
+  }
   if(t.id==='tTriv'){t.textContent='Looking…';try{const tv=await trivia(d);d.trivia=tv.facts;d.wiki=tv.wiki;d.triviaAt=Date.now();if(items.includes(d))save()}catch(err){}const el=$('#trivSec');if(el)el.outerHTML=triviaHTML(d)}
   if(t.id==='tDel'){
     if(t.dataset.sure){items=items.filter(x=>x.id!==d.id);save();render();startMarquee();closeSheet();status(`Removed ${d.title}.`)}
