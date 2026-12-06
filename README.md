@@ -13,6 +13,7 @@ Live at: https://milowerx-media.github.io/meginator_Dvd/
 - **Fun to use:** a theater-marquee sign with chasing lights, DVD cases standing on wooden shelves, a disc that slides out when you open a movie, confetti when you add one, badges to earn, "Did you know?" facts from your own collection, and an Admit One ticket for movie night.
 - **Full movie pages:** tap any movie anywhere to see the year, cast, awards (from Wikidata), trivia and trailer, then add it with I have it, Watched it or Want it.
 
+- **Browse by mood:** tap Date night, Love stories, Disaster, Scary, Holiday, 80s classics and more, or type something like "disaster movies" or "date night", to get a list of popular picks.
 - **Search as you type:** start typing a title and posters pop up; tap one to add it. No barcode needed.
 - **Add movies three ways:** live barcode scanning with the phone camera (or a barcode photo, or typing the numbers), reading the title off a cover photo, or typing a title.
 - **Video games (optional):** turn on in Settings, then switch Adding to Games to catalog Xbox, PlayStation and Switch games, with cover art, screenshots, platform, ratings and trailers from RAWG. Game barcodes are recognized automatically. Needs a free RAWG key (rawg.io/apidocs); the app asks for it the first time.

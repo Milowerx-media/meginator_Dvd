@@ -172,6 +172,7 @@ body.busying .sheet{padding-top:60px}
 @keyframes fall{to{transform:translate(var(--dx),105vh) rotate(var(--r))}}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:41;background:var(--forest);color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;box-shadow:0 10px 30px #0005;animation:pop .4s cubic-bezier(.2,.9,.3,1.4) both;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 .toast.big{background:var(--mustard);color:#1f2a26;font-size:18px;padding:16px 24px}
+@keyframes popin{from{opacity:0;transform:translateY(10px) scale(.94)}}
 @keyframes pop{from{opacity:0;transform:translate(-50%,20px) scale(.8)}}
 /* badges */
 .badges h2{font-size:26px;margin:0 0 10px}
@@ -180,7 +181,7 @@ body.busying .sheet{padding-top:60px}
 .medal span{font-weight:700;font-size:14px;margin-top:6px}
 .medal small{color:var(--mute);font-size:12px;line-height:1.25}
 /* movie night ticket */
-.ticket{display:grid;grid-template-columns:minmax(0,1fr) 92px;margin:6px auto 0;max-width:340px;filter:drop-shadow(0 8px 14px #0004);animation:pop .5s cubic-bezier(.2,.9,.3,1.4) both;text-align:left}
+.ticket{display:grid;grid-template-columns:minmax(0,1fr) 92px;margin:6px auto 0;max-width:340px;filter:drop-shadow(0 8px 14px #0004);animation:popin .5s cubic-bezier(.2,.9,.3,1.4) both;text-align:left}
 .ticket>div{padding:12px 14px;background:#f3d27a;color:#4a2a12}
 .tk-l{border-radius:10px 0 0 10px;-webkit-mask:radial-gradient(circle at 0 50%,#0000 9px,#000 10px);mask:radial-gradient(circle at 0 50%,#0000 9px,#000 10px)}
 .tk-r{border-radius:0 10px 10px 0;border-left:2px dashed #4a2a1255;text-align:center;-webkit-mask:radial-gradient(circle at 100% 50%,#0000 9px,#000 10px);mask:radial-gradient(circle at 100% 50%,#0000 9px,#000 10px)}
@@ -193,7 +194,7 @@ body.busying .sheet{padding-top:60px}
 .bigsearch:focus-within{box-shadow:0 0 0 4px #d9a44155,0 6px 18px #0002}
 .bigsearch button{background:var(--mustard);color:#1f2a26}
 .live{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:16px 12px;margin-top:10px}
-.lr{background:none;padding:0;min-height:0;text-align:left;color:var(--ink);font-weight:400;animation:pop .35s cubic-bezier(.2,.9,.3,1.3) both}
+.lr{background:none;padding:0;min-height:0;text-align:left;color:var(--ink);font-weight:400;animation:popin .35s cubic-bezier(.2,.9,.3,1.3) both}
 .lr .cover{box-shadow:0 8px 14px -6px #0008}
 .lr b{display:block;font-size:14px;line-height:1.25;margin-top:6px}
 .lr span{font-size:12px;color:var(--mute)}
@@ -229,7 +230,7 @@ body.busying .sheet{padding-top:60px}
 .bigsearch button.searching{background:var(--forest);color:#fff}
 .bigsearch button.searching .minidisc{margin:0}
 .bigsearch button:disabled{opacity:1;cursor:progress}
-.sk{animation:pop .3s both}
+.sk{animation:popin .3s both}
 .skc{aspect-ratio:2/3;border-radius:6px;background:linear-gradient(100deg,var(--soft) 30%,var(--line) 50%,var(--soft) 70%) 0 0/300% 100%;animation:shimmer 1.1s linear infinite}
 .skl{height:10px;border-radius:5px;margin-top:8px;background:var(--soft)}
 .skl.short{width:55%}
@@ -257,6 +258,13 @@ body.busying .sheet{padding-top:60px}
 .mt:active{transform:scale(.95)}
 .mt.on{background:#3f9c6d;border-color:#3f9c6d;color:#fff;box-shadow:0 4px 0 #2b6f4c}
 .mt.fav.on{background:var(--clay);border-color:var(--clay);box-shadow:0 4px 0 #9c5040}
+.moods{display:flex;align-items:center;gap:8px;padding-top:0;padding-bottom:0}
+.moods>span{font-weight:700;color:var(--mute);font-size:14px;flex:none}
+.moodrow{display:flex;gap:8px;overflow-x:auto;padding:6px 2px 8px;scroll-snap-type:x proximity;scrollbar-width:none}
+.moodrow::-webkit-scrollbar{display:none}
+.mood{flex:none;min-height:38px;padding:0 14px;font-size:14px;border-radius:999px;background:var(--card);color:var(--ink);border:2px solid var(--line);scroll-snap-align:start}
+.mood:nth-child(4n+1){border-color:#d9a44188}.mood:nth-child(4n+2){border-color:#c9705f88}.mood:nth-child(4n+3){border-color:#5f8a7688}.mood:nth-child(4n){border-color:#8fb7d988}
+.mood.on{background:var(--mustard);border-color:var(--mustard);color:#1f2a26}
 .credit{font-weight:700;color:var(--ink);margin:0 0 8px}
 .modebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:0}
 .modebar span{font-weight:700;color:var(--mute);margin-right:4px}
@@ -367,10 +375,11 @@ footer{color:var(--mute);font-size:13px}
 
 <main id="viewShelf" class="view">
   <section class="band tools" aria-label="Find on the shelf">
-    <form class="bigsearch shelfsearch" id="shelfForm" role="search"><input id="q" type="search" placeholder="Search for a movie…" autocomplete="off" aria-label="Search your shelf or find a movie" enterkeyhint="search"><button id="qBtn">Search</button></form>
+    <form class="bigsearch shelfsearch" id="shelfForm" role="search"><input id="q" type="search" placeholder="A title, or a mood like 'disaster movies'" autocomplete="off" aria-label="Search your shelf or find a movie" enterkeyhint="search"><button id="qBtn">Search</button></form>
     <button class="chip" id="bFilters" aria-expanded="false">Filters</button>
     <button class="chip night" id="bSurprise" hidden>Movie night</button>
   </section>
+  <section class="band moods" aria-label="Browse by mood"><span>Browse:</span><div class="moodrow" id="moodRow"></div></section>
   <section class="band filters" id="filters" hidden aria-label="Filters">
     <select id="kindF" aria-label="Type"><option value="">Movies, TV &amp; games</option><option value="movie">Movies</option><option value="tv">TV</option><option value="game">Games</option></select>
     <select id="show" aria-label="Show"><option value="">Everything</option><option value="have">I have it</option><option value="want">Don't have it yet</option><option value="watched">Watched</option><option value="unwatched">Not watched yet</option></select>
@@ -1122,6 +1131,67 @@ function applyGames(){
 /* live search as you type, straight from TMDB (no barcode needed) */
 let liveT=null,liveSeq=0;
 const liveSeqs={};
+/* ---------- browse by mood or genre ---------- */
+const G_IDS={action:28,adventure:12,animation:16,animated:16,cartoon:16,comedy:35,comedies:35,crime:80,documentary:99,documentaries:99,drama:18,dramas:18,family:10751,kids:10751,fantasy:14,history:36,historical:36,horror:27,music:10402,musical:10402,musicals:10402,mystery:9648,romance:10749,romantic:10749,'sci-fi':878,'science fiction':878,scifi:878,thriller:53,thrillers:53,war:10752,western:37,westerns:37};
+const MOODS=[
+  {n:'Date night',re:/date ?night|rom-?com|romantic comed/i,p:{with_genres:'10749,35'}},
+  {n:'Love stories',re:/love stor|romance|romantic|love movie/i,p:{with_genres:'10749',without_genres:'35'}},
+  {n:'Disaster',re:/disaster|catastroph|apocalyp/i,k:'disaster'},
+  {n:'Feel-good',re:/feel[- ]?good|uplifting|happy|cheer/i,p:{with_genres:'35,10751','vote_average.gte':7}},
+  {n:'Scary',re:/scary|horror|spooky|halloween|creepy/i,p:{with_genres:'27'}},
+  {n:'Funny',re:/funny|comed|laugh|hilarious/i,p:{with_genres:'35'}},
+  {n:'Tearjerkers',re:/tear ?jerk|sad|cry|emotional/i,p:{with_genres:'18,10749','vote_average.gte':7.3}},
+  {n:'Holiday',re:/holiday|christmas|xmas/i,k:'christmas'},
+  {n:'Superheroes',re:/super ?hero|marvel|comic book/i,k:'superhero'},
+  {n:'Sci-fi',re:/sci-?fi|science fiction|space|alien/i,p:{with_genres:'878'}},
+  {n:'True stories',re:/true stor|based on a true|real life|biopic/i,k:'based on true story'},
+  {n:'Animated',re:/animat|cartoon|pixar|disney/i,p:{with_genres:'16'}},
+  {n:'Musicals',re:/musical|sing-?along/i,k:'musical'},
+  {n:'Heists',re:/heist|robbery|con artist/i,k:'heist'},
+  {n:'Time travel',re:/time travel/i,k:'time travel'},
+  {n:'Dinosaurs',re:/dinosaur/i,k:'dinosaur'},
+  {n:'Zombies',re:/zombie/i,k:'zombie'},
+  {n:'80s classics',re:/\b80'?s\b|eighties/i,p:{'primary_release_date.gte':'1980-01-01','primary_release_date.lte':'1989-12-31','vote_count.gte':1500}},
+  {n:'90s classics',re:/\b90'?s\b|nineties/i,p:{'primary_release_date.gte':'1990-01-01','primary_release_date.lte':'1999-12-31','vote_count.gte':1500}}
+];
+function moodFor(q){
+  const t=q.trim();
+  for(const m of MOODS)if(m.re.test(t))return m;
+  const core=t.toLowerCase().replace(/\b(movies?|films?|flicks?|shows?|for|good|best|great|some|any)\b/g,' ').replace(/\s+/g,' ').trim();
+  if(/\b(movies?|films?|flicks?)\b/i.test(t)&&core){
+    if(G_IDS[core])return{n:core[0].toUpperCase()+core.slice(1),p:{with_genres:String(G_IDS[core])}};
+    return{n:core[0].toUpperCase()+core.slice(1),k:core};
+  }
+  return null;
+}
+const kwCache={};
+async function themeMovies(m,page){
+  const p=Object.assign({sort_by:'popularity.desc','vote_count.gte':150,include_adult:'false',page:page||1},m.p||{});
+  if(m.k){
+    if(!kwCache[m.k]){const r=await tmdb('/search/keyword',{query:m.k});kwCache[m.k]=(r.results||[]).filter(x=>x.name.toLowerCase().includes(m.k.toLowerCase().split(' ')[0])).slice(0,3).map(x=>x.id).join('|')}
+    if(!kwCache[m.k])return[];
+    p.with_keywords=kwCache[m.k];
+  }
+  const r=await tmdb('/discover/movie',p);
+  return (r.results||[]).filter(x=>x.poster_path).map(x=>({id:String(x.id),title:x.title,release_date:x.release_date||'',poster_path:x.poster_path,kind:'movie'}));
+}
+function resultsHTML(res){
+  return res.slice(0,18).map(r=>{const on=items.some(x=>x.id===String(r.id));return `<button class="lr" data-live="${esc(r.id)}"><div class="cover">${img(r.poster_path,'w185')?`<img alt="" loading="lazy" src="${esc(img(r.poster_path,'w185'))}">`:`<div class="ph">${esc(r.title)}</div>`}${on?'<span class="onshelf">On your shelf</span>':''}</div><b>${esc(r.title)}</b><span>${esc([(r.release_date||'').slice(0,4),r.kind==='tv'?'TV series':'',r.kind==='game'?(r.plats||[]).slice(0,2).join(', '):''].filter(Boolean).join(' · '))}</span></button>`}).join('');
+}
+async function browseMood(m,boxSel,noteSel,titleSel){
+  const seq=liveSeqs[boxSel]=(liveSeqs[boxSel]||0)+1,box=$(boxSel),note=$(noteSel);
+  if(titleSel)$(titleSel).textContent=m.n+' movies';
+  if(!get(LSK)){box.innerHTML='';note.textContent='Add your free movie key (TMDB) in Settings to browse movies.';return}
+  note.innerHTML=`<span class="loading"><i class="minidisc"></i>Finding ${esc(m.n.toLowerCase())} movies…</span>`;
+  box.innerHTML=Array.from({length:6},(_,i)=>`<div class="sk" style="animation-delay:${i*80}ms"><div class="skc"></div><div class="skl"></div><div class="skl short"></div></div>`).join('');
+  try{
+    const mine=items.filter(d=>!isGame(d)&&(m.p?.with_genres||'').split(',').filter(Boolean).every(gid=>(d.genres||[]).some(g=>G_IDS[g.toLowerCase()]===+gid))&&m.p?.with_genres);
+    const res=await themeMovies(m,1+Math.floor(Math.random()*2));
+    if(seq!==liveSeqs[boxSel])return;
+    note.textContent=res.length?`Popular ${m.n.toLowerCase()} picks.${mine.length?` You already have ${mine.length} like this on your shelf.`:''} Tap one to see it.`:`Couldn't find ${m.n.toLowerCase()} movies right now. Try another mood.`;
+    box.innerHTML=resultsHTML(res);
+  }catch(e){if(seq===liveSeqs[boxSel]){box.innerHTML='';note.textContent=e.message||'Something went wrong. Try again.'}}
+}
 async function liveSearch(q,boxSel='#liveResults',noteSel='#liveNote',idle='Results show up as you type. Tap one to see it and add it.',btn){
   const seq=liveSeqs[boxSel]=(liveSeqs[boxSel]||0)+1,box=$(boxSel),note=$(noteSel);
   const game=boxSel==='#liveResults'&&addMode==='game';
@@ -1133,12 +1203,24 @@ async function liveSearch(q,boxSel='#liveResults',noteSel='#liveNote',idle='Resu
   if(btn){btn.classList.add('searching');btn.innerHTML='<i class="minidisc"></i>Searching';btn.disabled=true}
   const t0=Date.now();
   try{
+    const mood=!game&&moodFor(q);
+    if(mood){
+      const [themed,titled]=await Promise.all([themeMovies(mood),searchMovies(q).catch(()=>[])]);
+      if(btn&&Date.now()-t0<650)await new Promise(r=>setTimeout(r,650-(Date.now()-t0)));
+      if(seq!==liveSeqs[boxSel])return;
+      const ql=q.toLowerCase().replace(/\b(movies?|films?)\b/g,'').trim();const exact=titled.filter(r=>ql&&r.title.toLowerCase().includes(ql)).slice(0,4);
+      const res=[...exact,...themed.filter(r=>!exact.some(x=>x.id===r.id))];
+      note.textContent=res.length?`${mood.n} movies. Tap one to see it and add it.`:`Couldn't find ${mood.n.toLowerCase()} movies right now.`;
+      if(boxSel==='#shelfLive')$('#shelfFindTitle').textContent=mood.n+' movies';
+      box.innerHTML=resultsHTML(res);
+      return;
+    }
     const res=game?await searchGames(q):await searchMovies(q);
     if(btn&&Date.now()-t0<650)await new Promise(r=>setTimeout(r,650-(Date.now()-t0)));
     if(seq!==liveSeqs[boxSel])return;
     if(res.length)note.textContent=`Found ${res.length>12?'12+':res.length} match${res.length===1?'':'es'}. Tap the right one to see it and add it.`;
     else{note.innerHTML=`<span class="nofind">Nothing found for "<b></b>". Check the spelling, or try just a word or two of the title.</span>`;note.querySelector('b').textContent=q.slice(0,60)}
-    box.innerHTML=res.slice(0,12).map(r=>{const on=items.some(x=>x.id===String(r.id));return `<button class="lr" data-live="${esc(r.id)}"><div class="cover">${img(r.poster_path,'w185')?`<img alt="" loading="lazy" src="${esc(img(r.poster_path,'w185'))}">`:`<div class="ph">${esc(r.title)}</div>`}${on?'<span class="onshelf">On your shelf</span>':''}</div><b>${esc(r.title)}</b><span>${esc([(r.release_date||'').slice(0,4),r.kind==='tv'?'TV series':'',r.kind==='game'?(r.plats||[]).slice(0,2).join(', '):''].filter(Boolean).join(' · '))}</span></button>`}).join('');
+    box.innerHTML=resultsHTML(res);
   }catch(e){if(seq===liveSeqs[boxSel]){box.innerHTML='';note.textContent=e.message||'Search failed. Check your connection and try again.'}}
   finally{if(btn){btn.classList.remove('searching');btn.textContent=label||'Search';btn.disabled=false}}
 }
@@ -1152,10 +1234,18 @@ $('#q').addEventListener('input',e=>{
   $('#shelfFindTitle').textContent=q.length<2?'':'Add something new: "'+q.slice(0,40)+'"';
   clearTimeout(shelfT);shelfT=setTimeout(()=>liveSearch(q,'#shelfLive','#shelfLiveNote',''),300);
 });
+$('#moodRow').innerHTML=MOODS.slice(0,15).map((m,i)=>`<button class="mood" data-mood="${i}">${esc(m.n)}</button>`).join('');
+$('#moodRow').addEventListener('click',e=>{
+  const b=e.target.closest('[data-mood]');if(!b)return;
+  document.querySelectorAll('.mood.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  $('#shelfFind').hidden=false;
+  browseMood(MOODS[+b.dataset.mood],'#shelfLive','#shelfLiveNote','#shelfFindTitle');
+  setTimeout(()=>$('#shelfFind').scrollIntoView({behavior:REDUCE?'auto':'smooth',block:'start'}),60);
+});
 $('#shelfForm').addEventListener('submit',e=>{
   e.preventDefault();const q=$('#q').value.trim();if(!q){$('#q').focus();return}
   clearTimeout(shelfT);$('#q').blur();
-  $('#shelfFind').hidden=false;$('#shelfFindTitle').textContent='Add something new: "'+q.slice(0,40)+'"';
+  $('#shelfFind').hidden=false;$('#shelfFindTitle').textContent=moodFor(q)?moodFor(q).n+' movies':'Add something new: "'+q.slice(0,40)+'"';
   liveSearch(q,'#shelfLive','#shelfLiveNote','',$('#qBtn'));
   setTimeout(()=>$('#shelfFind').scrollIntoView({behavior:REDUCE?'auto':'smooth',block:'start'}),60);
 });
