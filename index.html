@@ -265,6 +265,7 @@ body.busying .sheet{padding-top:60px}
 .mood{flex:none;min-height:38px;padding:0 14px;font-size:14px;border-radius:999px;background:var(--card);color:var(--ink);border:2px solid var(--line);scroll-snap-align:start}
 .mood:nth-child(4n+1){border-color:#d9a44188}.mood:nth-child(4n+2){border-color:#c9705f88}.mood:nth-child(4n+3){border-color:#5f8a7688}.mood:nth-child(4n){border-color:#8fb7d988}
 .mood.on{background:var(--mustard);border-color:var(--mustard);color:#1f2a26}
+.fixed{color:var(--mustard)}
 .credit{font-weight:700;color:var(--ink);margin:0 0 8px}
 .modebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:0}
 .modebar span{font-weight:700;color:var(--mute);margin-right:4px}
@@ -1154,15 +1155,81 @@ const MOODS=[
   {n:'80s classics',re:/\b80'?s\b|eighties/i,p:{'primary_release_date.gte':'1980-01-01','primary_release_date.lte':'1989-12-31','vote_count.gte':1500}},
   {n:'90s classics',re:/\b90'?s\b|nineties/i,p:{'primary_release_date.gte':'1990-01-01','primary_release_date.lte':'1999-12-31','vote_count.gte':1500}}
 ];
+/* ---------- spelling help ---------- */
+function lev(a,b){
+  if(a===b)return 0;if(Math.abs(a.length-b.length)>2)return 9;
+  let prev=Array.from({length:b.length+1},(_,i)=>i),pp=null;
+  for(let i=1;i<=a.length;i++){const cur=[i];for(let j=1;j<=b.length;j++){let v=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));if(pp&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,pp[j-2]+1);cur.push(v)}pp=prev;prev=cur}
+  return prev[b.length];
+}
+const close=(w,k)=>{if(w===k)return true;if(w.length<4||k.length<4)return false;const d=lev(w,k);return d<=(k.length>=8?2:1)};
+const normT=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9 ]/g,' ').replace(/\b(the|a|an)\b/g,' ').replace(/\s+/g,' ').trim();
+function bigrams(s){const t=' '+s+' ',o=new Map();for(let i=0;i<t.length-1;i++){const g=t.slice(i,i+2);o.set(g,(o.get(g)||0)+1)}return o}
+function simT(q,title){
+  const a=normT(q),b=normT(title);if(!a||!b)return 0;
+  if(b===a)return 1;if(b.includes(a))return .9;if(a.includes(b)&&b.length>=a.length*.6)return .85;
+  const A=bigrams(a),B=bigrams(b);let inter=0,na=0,nb=0;
+  A.forEach(v=>na+=v);B.forEach(v=>nb+=v);A.forEach((v,g)=>{inter+=Math.min(v,B.get(g)||0)});
+  const dice=2*inter/(na+nb);
+  const qw=a.split(' '),tw=b.split(' ');const hits=qw.filter(w=>tw.some(t=>close(w,t)||t.startsWith(w))).length/qw.length;
+  return Math.max(dice,hits*.85);
+}
+const MOVIE_WORDS=['movie','movies','film','films','flick','flicks'];
+const FILLER=new Set(['for','good','best','great','some','any','top','to','watch','me','show','shows','list','of','with','a','the','old','classic','classics']);
+const MOOD_WORDS={'Date night':['date','night','nite','datenight','romcom','romcoms'],'Love stories':['love','romance','romances','romantic','lovestory'],'Disaster':['disaster','disasters','catastrophe','apocalypse','apocalyptic'],'Feel-good':['feelgood','uplifting','happy','cheerful','heartwarming'],'Scary':['scary','horror','horrors','spooky','halloween','creepy','frightening'],'Funny':['funny','comedy','comedies','hilarious','humor'],'Tearjerkers':['tearjerker','tearjerkers','sad','emotional','weepy'],'Holiday':['holiday','holidays','christmas','xmas'],'Superheroes':['superhero','superheroes','marvel'],'Sci-fi':['scifi','science','space','alien','aliens','futuristic'],'True stories':['biopic','biopics','true'],'Animated':['animated','animation','cartoon','cartoons','pixar','disney'],'Musicals':['musical','musicals'],'Heists':['heist','heists','robbery'],'Dinosaurs':['dinosaur','dinosaurs'],'Zombies':['zombie','zombies']};
 function moodFor(q){
   const t=q.trim();
-  for(const m of MOODS)if(m.re.test(t))return m;
-  const core=t.toLowerCase().replace(/\b(movies?|films?|flicks?|shows?|for|good|best|great|some|any)\b/g,' ').replace(/\s+/g,' ').trim();
-  if(/\b(movies?|films?|flicks?)\b/i.test(t)&&core){
-    if(G_IDS[core])return{n:core[0].toUpperCase()+core.slice(1),p:{with_genres:String(G_IDS[core])}};
-    return{n:core[0].toUpperCase()+core.slice(1),k:core};
+  const explained=w=>!w||FILLER.has(w)||MOVIE_WORDS.some(k=>close(w,k));
+  for(const m of MOODS){
+    if(!m.re.test(t))continue;
+    const left=t.toLowerCase().replace(new RegExp('\\w*(?:'+m.re.source+')\\w*','i'),' ').replace(/[^a-z0-9' ]/g,' ').split(/\s+/);
+    if(left.every(w=>explained(w)||m.re.test(w)))return m;
   }
+  const words=t.toLowerCase().replace(/[^a-z0-9' -]/g,' ').replace(/-/g,'').split(/\s+/).filter(Boolean);
+  const hasMovieWord=words.some(w=>MOVIE_WORDS.some(k=>close(w,k)));
+  const rest=words.filter(w=>!MOVIE_WORDS.some(k=>close(w,k))&&!FILLER.has(w));
+  if(!rest.length)return null;
+  // every remaining word must point at the same mood (spelling slips allowed)
+  for(const [name,list] of Object.entries(MOOD_WORDS)){
+    if(rest.every(w=>list.some(k=>close(w,k)))){const m=MOODS.find(x=>x.n===name);if(m)return m}
+  }
+  // a genre name, even misspelled
+  if(rest.length<=2){
+    const joined=rest.join(' ');
+    for(const g of Object.keys(G_IDS))if(close(joined,g)||close(joined.replace(/ /g,''),g.replace(/[ -]/g,'')))return{n:g[0].toUpperCase()+g.slice(1),p:{with_genres:String(G_IDS[g])}};
+  }
+  if(hasMovieWord){const core=rest.join(' ');return{n:core[0].toUpperCase()+core.slice(1),k:core}}
   return null;
+}
+/* Wikipedia's spelling suggestions are good at movie titles */
+async function spellFix(q){
+  try{
+    const r=await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&srinfo=suggestion&srlimit=3&format=json&origin=*&srsearch='+encodeURIComponent(q+' film'));
+    const j=await r.json();
+    const out=[];
+    const sug=j.query?.searchinfo?.suggestion;if(sug)out.push(sug.replace(/\s*film$/i,''));
+    for(const h of j.query?.search||[])out.push(h.title.replace(/\s*\((\d{4} )?(american |british |animated )?(film|movie|tv series|miniseries)\)$/i,''));
+    return [...new Set(out.filter(x=>x&&normT(x)!==normT(q)))].slice(0,3);
+  }catch(e){return[]}
+}
+async function smartTitleSearch(q){
+  const score=(list,ref)=>list.map(r=>({...r,_s:Math.max(simT(ref,r.title),simT(ref,r.original_title||''))}));
+  const ok=list=>list.filter(r=>r._s>=.45).sort((a,b)=>b._s-a._s||(b.pop||0)-(a.pop||0));
+  let first=score(await searchMovies(q),q);
+  if(ok(first).length&&ok(first)[0]._s>=.6)return{res:ok(first),fixed:''};
+  // try shortened words (forgives a slip near the end of a word), then Wikipedia's suggestion
+  const words=normT(q).split(' ').filter(Boolean);
+  const tries=[];
+  const fixes=await spellFix(q);tries.push(...fixes);
+  if(words.length)tries.push(words.map(w=>w.length>5?w.slice(0,w.length-2):w).join(' '));
+  let best={res:ok(first),fixed:'',top:ok(first)[0]?._s||0};
+  for(const t of tries){
+    const got=ok(score(await searchMovies(t),t)).map(r=>({...r,_s:Math.max(r._s*.95,simT(q,r.title))}));
+    const top=got[0]?._s||0;
+    if(top>best.top+.05){best={res:got,fixed:got[0]?.title||t,top}}
+    if(top>=.85)break;
+  }
+  return best;
 }
 const kwCache={};
 async function themeMovies(m,page){
@@ -1215,11 +1282,13 @@ async function liveSearch(q,boxSel='#liveResults',noteSel='#liveNote',idle='Resu
       box.innerHTML=resultsHTML(res);
       return;
     }
-    const res=game?await searchGames(q):await searchMovies(q);
+    let res,fixed='';
+    if(game)res=await searchGames(q);else{const r=await smartTitleSearch(q);res=r.res;fixed=r.fixed}
     if(btn&&Date.now()-t0<650)await new Promise(r=>setTimeout(r,650-(Date.now()-t0)));
     if(seq!==liveSeqs[boxSel])return;
-    if(res.length)note.textContent=`Found ${res.length>12?'12+':res.length} match${res.length===1?'':'es'}. Tap the right one to see it and add it.`;
-    else{note.innerHTML=`<span class="nofind">Nothing found for "<b></b>". Check the spelling, or try just a word or two of the title.</span>`;note.querySelector('b').textContent=q.slice(0,60)}
+    if(res.length&&fixed){note.innerHTML=`Showing results for <b class="fixed"></b>. <span class="note">(You typed "<i></i>".)</span>`;note.querySelector('.fixed').textContent=fixed;note.querySelector('i').textContent=q.slice(0,60)}
+    else if(res.length)note.textContent=`Found ${res.length>12?'12+':res.length} match${res.length===1?'':'es'}. Tap the right one to see it and add it.`;
+    else{note.innerHTML=`<span class="nofind">Couldn't find anything close to "<b></b>". Try just one or two words of the title.</span>`;note.querySelector('b').textContent=q.slice(0,60)}
     box.innerHTML=resultsHTML(res);
   }catch(e){if(seq===liveSeqs[boxSel]){box.innerHTML='';note.textContent=e.message||'Search failed. Check your connection and try again.'}}
   finally{if(btn){btn.classList.remove('searching');btn.textContent=label||'Search';btn.disabled=false}}
