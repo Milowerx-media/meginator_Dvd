@@ -10,6 +10,7 @@ Live at: https://milowerx-media.github.io/meginator_Dvd/
 
 - **Make it yours:** the first screen asks whose Emporium it is, so anyone can use the link and see their own name at the top. Change it anytime in Settings.
 - **Simple layout:** your shelf comes first, with trending movies and stars of the week underneath, and tabs at the bottom for Shelf, + Add and Settings.
+- **Fun to use:** a theater-marquee sign with chasing lights, DVD cases standing on wooden shelves, a disc that slides out when you open a movie, confetti when you add one, badges to earn, "Did you know?" facts from your own collection, and an Admit One ticket for movie night.
 - **Full movie pages:** tap any movie anywhere to see the year, cast, awards (from Wikidata), trivia and trailer, then add it with I have it, Watched it or Want it.
 
 - **Add movies three ways:** live barcode scanning with the phone camera (or a barcode photo, or typing the numbers), reading the title off a cover photo, or typing a title.

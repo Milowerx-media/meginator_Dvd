@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Emporium">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Limelight&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f4f0,#171c1a);--ink:light-dark(#1f2a26,#eeeae3);--card:light-dark(#ffffff,#222a27);--clay:#c9705f;--sage:#5f8a76;--mustard:#d9a441;--forest:#1f3b34;--blush:#ecc3b5;--mute:light-dark(#66706b,#a9b2ad);--line:light-dark(#e4e0d8,#33403b);--soft:light-dark(#f0ece5,#2b3430)}
 *{box-sizing:border-box;min-width:0}
@@ -46,7 +46,7 @@ a{color:inherit}
 .gal.on{border-color:var(--mustard)}
 .discover{padding-bottom:0}
 .discover h2{font-size:26px;margin:6px 0 12px}
-.strip{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;margin-bottom:10px}
+.strip{display:flex;align-items:flex-start;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;margin-bottom:10px}
 .tcard{flex:none;width:128px;scroll-snap-align:start;background:none;padding:0;color:var(--ink);text-align:left;font-weight:400;min-height:0;border-radius:6px}
 .tcard .cover{box-shadow:0 6px 12px #1f2a2626}
 .tcard b{display:block;font-size:14px;line-height:1.25;margin-top:6px}
@@ -119,6 +119,74 @@ body.busying .sheet{padding-top:60px}
 .awards li span{color:var(--mute);font-size:14px;white-space:nowrap}
 .keycard{background:var(--soft);border-radius:18px;padding:18px;display:grid;gap:8px;justify-items:start}
 .keycard p{margin:0}
+.status:empty{display:none}
+.tabbar button[aria-current]{color:var(--ink)!important;background:var(--soft)}
+/* theater marquee sign */
+.sign{position:relative;display:inline-block;padding:16px 22px;margin:4px 0 6px;border-radius:16px;background:#120c08cc;box-shadow:0 10px 30px #0006,inset 0 0 0 2px #d9a44155}
+.sign h1{font-family:Limelight,'DM Serif Display',serif;color:#ffe7a8;text-shadow:0 0 10px #ffb84d99,0 0 26px #ff8a3d55;letter-spacing:.5px;font-size:clamp(30px,7vw,50px);line-height:1.08}
+.bulbs{position:absolute;inset:-7px;border-radius:20px;padding:7px;pointer-events:none;
+ background:radial-gradient(circle,#fff6c9 0 2.6px,#ffcf5a 3.2px,transparent 4.6px) 0 0/16px 16px,radial-gradient(circle,#7a5a1f 0 2.6px,transparent 3.6px) 8px 0/16px 16px;
+ -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+ animation:chase 1.2s steps(2) infinite;filter:drop-shadow(0 0 4px #ffcf5a)}
+@keyframes chase{to{background-position:16px 0,24px 0}}
+.tag-line{min-height:1.5em}
+.tag-line.fact{background:#00000055;border-radius:12px;padding:8px 12px;max-width:60ch;backdrop-filter:blur(2px)}
+.tag-line.fact b{color:var(--mustard)}
+.tag-line.fact em{color:#cfd8d4;font-style:normal;font-size:14px}
+.tag-line.in{animation:factin .6s ease both}
+@keyframes factin{from{opacity:0;transform:translateY(6px)}}
+/* DVD cases on wooden shelves */
+.shelf{column-gap:0!important;row-gap:30px!important}
+.case{padding:0 10px!important;perspective:700px}
+.dvd{position:relative;transform:rotateY(-10deg) rotateX(2deg);transform-origin:50% 100%;transition:transform .35s cubic-bezier(.2,.8,.2,1);animation:land .6s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--i)*45ms)}
+@keyframes land{from{opacity:0;transform:translateY(-30px) rotateY(-10deg) rotateX(2deg)}}
+.case:hover .dvd,.case:focus-visible .dvd{transform:translateY(-10px) rotateY(0deg) scale(1.03)}
+.case:active .dvd{transform:translateY(-4px) scale(.98)}
+.case:hover .cover{transform:none}
+.dvd .cover{border-radius:4px 6px 6px 4px;box-shadow:0 14px 18px -8px #000a,inset 0 0 0 1px #ffffff22}
+.dvd .cover::before{content:"";position:absolute;inset:0 auto 0 0;width:9px;z-index:2;background:linear-gradient(90deg,#0008,#0002 60%,#fff2)}
+.dvd .cover::after{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(115deg,transparent 30%,#ffffff38 44%,transparent 52%);transition:transform .6s;transform:translateX(-40%)}
+.case:hover .dvd .cover::after{transform:translateX(40%)}
+.plank{height:16px;margin:0 -10px;background:linear-gradient(180deg,#b07a46,#8a5a30 55%,#5e3b1d);box-shadow:0 8px 14px -6px #000a,inset 0 2px 0 #d9a46f;position:relative}
+.plank::after{content:"";position:absolute;inset:4px 0 auto;height:2px;background:repeating-linear-gradient(90deg,#0000 0 30px,#0001 30px 60px)}
+.case h3{margin-top:10px}
+/* movie page: the disc slides out */
+.casewrap{position:relative;width:100%;max-width:190px}
+.casewrap .cover{position:relative;z-index:2}
+.disc{position:absolute;z-index:1;top:6%;left:18%;width:88%;aspect-ratio:1;border-radius:50%;
+ background:radial-gradient(circle,#1b1b1b 0 7%,#d9d9d9 7.5% 9%,transparent 9.5%),radial-gradient(circle,transparent 0 30%,#0000 30%),conic-gradient(from 0deg,#e9e9ee,#b9c7ff,#f2c6ff,#c9ffe9,#fff5b8,#e9e9ee);
+ box-shadow:0 6px 18px #0007;animation:discout .9s .25s cubic-bezier(.2,.8,.2,1) both,discspin 6s 1.1s linear infinite}
+.disc::after{content:"";position:absolute;inset:30%;border-radius:50%;background:var(--lbl,linear-gradient(#c9705f,#d9a441)) center/cover;box-shadow:0 0 0 2px #0003;-webkit-mask:radial-gradient(circle,transparent 0 22%,#000 23%);mask:radial-gradient(circle,transparent 0 22%,#000 23%)}
+@keyframes discout{from{transform:translateX(0) rotate(0)}to{transform:translateX(38%) rotate(200deg)}}
+@keyframes discspin{from{transform:translateX(38%) rotate(200deg)}to{transform:translateX(38%) rotate(560deg)}}
+@media(max-width:600px){.casewrap{max-width:150px}}
+/* little spinning disc loader */
+.minidisc{display:inline-block;width:18px;height:18px;border-radius:50%;flex:none;vertical-align:-3px;margin-right:8px;background:radial-gradient(circle,var(--card) 0 18%,transparent 20%),conic-gradient(#d9a441,#ecc3b5,#8fb7d9,#5f8a76,#d9a441);animation:spin 1s linear infinite}
+.busy .minidisc{margin:0}
+.busy .progress{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading{display:flex;align-items:center}
+/* confetti + toast */
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+.confetti i{position:absolute;top:-14px;width:9px;height:14px;border-radius:2px;animation:fall var(--d) cubic-bezier(.3,.5,.5,1) forwards}
+@keyframes fall{to{transform:translate(var(--dx),105vh) rotate(var(--r))}}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:41;background:var(--forest);color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;box-shadow:0 10px 30px #0005;animation:pop .4s cubic-bezier(.2,.9,.3,1.4) both;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.toast.big{background:var(--mustard);color:#1f2a26;font-size:18px;padding:16px 24px}
+@keyframes pop{from{opacity:0;transform:translate(-50%,20px) scale(.8)}}
+/* badges */
+.badges h2{font-size:26px;margin:0 0 10px}
+.medal{flex:none;width:118px;scroll-snap-align:start;text-align:center;display:grid;justify-items:center;gap:2px}
+.medal b{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-family:Limelight,serif;font-size:30px;color:#5e3b1d;background:radial-gradient(circle at 35% 30%,#fff3c4,#e8b84a 45%,#b07a1e);box-shadow:0 6px 12px #0004,inset 0 -3px 0 #0002,0 0 0 4px var(--card),0 0 0 6px #d9a44166}
+.medal span{font-weight:700;font-size:14px;margin-top:6px}
+.medal small{color:var(--mute);font-size:12px;line-height:1.25}
+/* movie night ticket */
+.ticket{display:grid;grid-template-columns:minmax(0,1fr) 92px;margin:6px auto 0;max-width:340px;filter:drop-shadow(0 8px 14px #0004);animation:pop .5s cubic-bezier(.2,.9,.3,1.4) both;text-align:left}
+.ticket>div{padding:12px 14px;background:#f3d27a;color:#4a2a12}
+.tk-l{border-radius:10px 0 0 10px;-webkit-mask:radial-gradient(circle at 0 50%,#0000 9px,#000 10px);mask:radial-gradient(circle at 0 50%,#0000 9px,#000 10px)}
+.tk-r{border-radius:0 10px 10px 0;border-left:2px dashed #4a2a1255;text-align:center;-webkit-mask:radial-gradient(circle at 100% 50%,#0000 9px,#000 10px);mask:radial-gradient(circle at 100% 50%,#0000 9px,#000 10px)}
+.ticket small{display:block;text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:700;opacity:.75}
+.ticket b{display:block;font-family:Limelight,serif;font-size:20px;line-height:1.15;margin:2px 0}
+.ticket span{font-size:13px}
 .credit{font-weight:700;color:var(--ink);margin:0 0 8px}
 .modebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:0}
 .modebar span{font-weight:700;color:var(--mute);margin-right:4px}
@@ -213,11 +281,12 @@ footer{color:var(--mute);font-size:13px}
 </head>
 <body>
 
-<div class="busy" id="busy" hidden role="status" aria-live="polite"><div class="progress"><i></i></div><span id="busyMsg">Working…</span><b id="busyTime"></b></div>
+<div class="confetti" id="confetti" aria-hidden="true"></div><div class="toast" id="toast" role="status" hidden></div>
+<div class="busy" id="busy" hidden role="status" aria-live="polite"><i class="minidisc"></i><div class="progress"><i></i></div><span id="busyMsg">Working…</span><b id="busyTime"></b></div>
 <header class="band top" id="top">
   <div class="marquee" id="marquee" aria-hidden="true"></div>
-  <h1 id="appName">The Megan Milo DVD Emporium</h1>
-  <p>Scan a DVD and it lands on your shelf with its poster, cast, trailer and trivia.</p>
+  <div class="sign"><span class="bulbs" aria-hidden="true"></span><h1 id="appName">The Megan Milo DVD Emporium</h1></div>
+  <p class="tag-line" id="funFact">Scan a DVD and it lands on your shelf with its poster, cast, trailer and trivia.</p>
   <div class="toprow">
     <span class="count" id="count">Loading…</span>
     <button class="ghost" id="bInstall" hidden>Install app</button>
@@ -240,6 +309,7 @@ footer{color:var(--mute);font-size:13px}
     <button class="chip" id="favOnly" aria-pressed="false">Favorites only</button>
     <button class="chip" id="clearF">Clear filters</button>
   </section>
+  <section class="band badges" id="badges" hidden aria-label="Badges"><h2>Badges</h2><div class="strip" id="badgeRow"></div></section>
   <section class="band discover" id="topTen" hidden aria-label="Top 10">
     <h2 id="topTitle">The Megan Milo's top 10</h2>
     <div class="strip" id="topRow"></div>
@@ -535,7 +605,7 @@ async function addMovie(tmdbId,upc,opts={}){
     if(!m.triviaAt&&!(m.trivia||[]).length){try{busyMsg('Digging up trivia…');const tv=await trivia(m);m.trivia=tv.facts;m.wiki=tv.wiki;m.triviaAt=Date.now()}catch(e){}}
     const d=Object.assign(m,{upc:upc||'',addedAt:Date.now(),watched:!!opts.watched,own:opts.own!==false,fav:false,notes:''});
     if(isGame(d))d.myPlat=plat&&d.plats.some(p=>p.toLowerCase().includes(plat.toLowerCase().split(' ')[0]))?(d.plats.find(p=>p===plat)||plat):(d.plats.length===1?d.plats[0]:plat);
-    busyEnd();items.push(d);save();render();startMarquee();closeSheet();showView('shelf');status(`Added ${d.title}${d.year?' ('+d.year+')':''}.`);openDetail(d.id);
+    busyEnd();items.push(d);save();render();startMarquee();closeSheet();showView('shelf');confetti();toast('Added to the Emporium!');renderBadges(true);startFacts();status(`Added ${d.title}${d.year?' ('+d.year+')':''}.`);openDetail(d.id);
   }catch(e){busyEnd();status(e.message||'Could not add that movie.',true)}
 }
 async function findAndPick(query,upc,heading,forceGame){
@@ -746,8 +816,52 @@ function render(){
   const sh=$('#shelf');
   if(!items.length){sh.innerHTML='<div class="empty"><h2>The shelf is empty</h2><p>Tap <b>+ Add</b> at the bottom to scan your first DVD.</p></div>';return}
   if(!list.length){sh.innerHTML='<div class="empty"><p>Nothing matches. Try a different search or filter.</p></div>';return}
-  sh.innerHTML=list.map(d=>`<button class="case" data-id="${esc(d.id)}">${coverHTML(d,'w342',true)}<h3>${esc(d.title)}</h3><span>${esc(isGame(d)?(d.myPlat||'Game'):d.year||'')}${d.watched?(isGame(d)?' · played':' · watched'):''}</span>${d.stars?`<span class="mini" aria-label="${d.stars} stars">${'★'.repeat(d.stars)}${'☆'.repeat(5-d.stars)}</span>`:''}</button>`).join('');
+  sh.innerHTML=list.map((d,i)=>`<button class="case" data-id="${esc(d.id)}" style="--i:${i%12}"><div class="dvd">${coverHTML(d,'w342',true)}</div><div class="plank"></div><h3>${esc(d.title)}</h3><span>${esc(isGame(d)?(d.myPlat||'Game'):d.year||'')}${d.watched?(isGame(d)?' · played':' · watched'):''}</span>${d.stars?`<span class="mini" aria-label="${d.stars} stars">${'★'.repeat(d.stars)}${'☆'.repeat(5-d.stars)}</span>`:''}</button>`).join('');
   renderTop();
+  renderBadges(false);
+}
+/* ---------- fun stuff: confetti, toasts, badges, fun facts ---------- */
+const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function confetti(n=70){
+  if(REDUCE)return;
+  const box=$('#confetti'),cols=['#d9a441','#c9705f','#5f8a76','#ecc3b5','#f6f1ea','#8fb7d9'];
+  const frag=document.createDocumentFragment();
+  for(let i=0;i<n;i++){const p=document.createElement('i');p.style.cssText=`left:${Math.random()*100}%;background:${cols[i%cols.length]};--dx:${(Math.random()*2-1)*120}px;--r:${Math.random()*720-360}deg;--d:${1.6+Math.random()*1.4}s;animation-delay:${Math.random()*.25}s;${i%3?'':'border-radius:50%;'}`;frag.appendChild(p)}
+  box.appendChild(frag);setTimeout(()=>{box.innerHTML=''},3400);
+}
+let toastT=null;
+function toast(msg,big){const t=$('#toast');t.textContent=msg;t.className='toast'+(big?' big':'');t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},big?3600:2600)}
+const BADGES=[
+  {k:'first',n:'Opening night',d:'Added your first DVD',t:i=>i.filter(owns).length>=1},
+  {k:'ten',n:'Collector',d:'10 on the shelf',t:i=>i.filter(owns).length>=10},
+  {k:'25',n:'Curator',d:'25 on the shelf',t:i=>i.filter(owns).length>=25},
+  {k:'50',n:'Video store',d:'50 on the shelf',t:i=>i.filter(owns).length>=50},
+  {k:'100',n:'Movie mogul',d:'100 on the shelf',t:i=>i.filter(owns).length>=100},
+  {k:'critic',n:'Critic',d:'Rated 5 movies',t:i=>i.filter(d=>d.stars).length>=5},
+  {k:'binge',n:'Binge watcher',d:'Watched 10',t:i=>i.filter(d=>d.watched).length>=10},
+  {k:'toons',n:'Toon squad',d:'5 animated titles',t:i=>i.filter(d=>(d.genres||[]).includes('Animation')).length>=5},
+  {k:'scary',n:'Night owl',d:'5 horror titles',t:i=>i.filter(d=>(d.genres||[]).includes('Horror')).length>=5},
+  {k:'laughs',n:'Laugh track',d:'5 comedies',t:i=>i.filter(d=>(d.genres||[]).includes('Comedy')).length>=5},
+  {k:'oldies',n:'Golden age',d:'A movie from before 1970',t:i=>i.some(d=>d.year&&+d.year<1970)},
+  {k:'wish',n:'Wish list',d:'3 movies you want',t:i=>i.filter(d=>!owns(d)).length>=3},
+  {k:'gamer',n:'Player two',d:'Added a game',t:i=>i.some(isGame)}
+];
+function renderBadges(celebrate){
+  let seen=[];try{seen=JSON.parse(get('dvdshelf.badges')||'[]')}catch(e){}
+  const got=BADGES.filter(b=>b.t(items));
+  $('#badges').hidden=!got.length;
+  $('#badgeRow').innerHTML=got.map(b=>`<div class="medal" title="${esc(b.d)}"><b aria-hidden="true">${esc(b.n[0])}</b><span>${esc(b.n)}</span><small>${esc(b.d)}</small></div>`).join('');
+  const fresh=got.filter(b=>!seen.includes(b.k));
+  if(fresh.length){set('dvdshelf.badges',JSON.stringify(got.map(b=>b.k)));if(celebrate){setTimeout(()=>{confetti(90);toast('New badge: '+fresh[0].n+'!',true)},700)}}
+}
+let factTimer=null;
+function startFacts(){
+  clearInterval(factTimer);
+  const pool=[];items.filter(owns).forEach(d=>(d.trivia||[]).forEach(t=>pool.push({t,title:d.title})));
+  const el=$('#funFact');
+  if(!pool.length){el.textContent='Scan a DVD and it lands on your shelf with its poster, cast, trailer and trivia.';el.classList.remove('fact');return}
+  const show=()=>{const f=pool[Math.floor(Math.random()*pool.length)];el.classList.remove('in');void el.offsetWidth;el.innerHTML=`<b>Did you know?</b> <span></span> <em></em>`;el.querySelector('span').textContent=f.t;el.querySelector('em').textContent='('+f.title+')';el.classList.add('fact','in')};
+  show();if(pool.length>1&&!REDUCE)factTimer=setInterval(show,12000);
 }
 function renderTop(){
   const top=items.filter(d=>d.stars).sort((a,b)=>b.stars-a.stars||(b.ratedAt||0)-(a.ratedAt||0)).slice(0,10);
@@ -771,14 +885,14 @@ async function openPage(id,opts={}){
 }
 function awardsHTML(d){
   if(isGame(d))return'';
-  if(!d.awardsAt)return`<div id="awardSec"><h3>Awards</h3><p class="note">Checking the awards…</p><div class="progress"><i></i></div></div>`;
+  if(!d.awardsAt)return`<div id="awardSec"><h3>Awards</h3><p class="note loading"><i class="minidisc"></i>Checking the awards…</p></div>`;
   const a=d.awards||{won:0,noms:0,list:[]};
   if(!a.won&&!a.noms)return`<div id="awardSec"><h3>Awards</h3><p class="note">No major awards on record.</p></div>`;
   return`<div id="awardSec"><h3>Awards</h3><p class="awardline"><b>${a.won}</b> win${a.won===1?'':'s'}${a.noms?` · <b>${a.noms}</b> nomination${a.noms===1?'':'s'}`:''}</p>
    ${a.list.length?`<ul class="awards">${a.list.map(w=>`<li>${esc(w.name)}${w.y?` <span>${esc(w.y)}</span>`:''}</li>`).join('')}</ul>`:''}<p class="note">From Wikidata.</p></div>`;
 }
 function triviaHTML(d){
-  if(!d.triviaAt&&!(d.trivia||[]).length)return`<div id="trivSec"><h3>Trivia</h3><p class="note">Digging up trivia…</p><div class="progress"><i></i></div></div>`;
+  if(!d.triviaAt&&!(d.trivia||[]).length)return`<div id="trivSec"><h3>Trivia</h3><p class="note loading"><i class="minidisc"></i>Digging up trivia…</p></div>`;
   return`<div id="trivSec"><h3>Trivia</h3>${(d.trivia||[]).length?`<ul class="trivia">${d.trivia.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="note">No trivia found for this one yet.</p>'}
    <p class="note">${d.wiki&&d.wiki.startsWith('https://')?`From <a href="${esc(d.wiki)}" target="_blank" rel="noopener">Wikipedia</a>. `:''}<button class="b3" id="tTriv" style="min-height:36px;margin-top:6px">Refresh trivia</button></p></div>`;
 }
@@ -801,7 +915,7 @@ function openDetail(id){
   const gal=[...new Set([d.poster,...(d.alts||[])].filter(Boolean))];
   const cur=posterOf(d);
   $('#panel').innerHTML=`<button class="close" data-x>Close</button>
-  <div class="hero" style="${bd?`background-image:url('${esc(bd)}')`:''}"><div class="hgrid">${coverHTML(d,'w342')}<div>
+  <div class="hero" style="${bd?`background-image:url('${esc(bd)}')`:''}"><div class="hgrid"><div class="casewrap"><div class="disc" style="${img(posterOf(d),'w185')?`--lbl:url('${esc(img(posterOf(d),'w185'))}')`:''}"></div>${coverHTML(d,'w342')}</div><div>
    <h2>${esc(d.title)}</h2>${d.tagline?`<p class="tag">${esc(d.tagline)}</p>`:''}
    <div class="meta">${meta.map(m=>`<span>${esc(m)}</span>`).join('')}</div>
    ${d.director?`<p><b>${G?'Developed by':d.kind==='tv'?'Created by':'Directed by'}</b> ${esc(d.director)}</p>`:''}${G&&d.publisher?`<p><b>Published by</b> ${esc(d.publisher)}</p>`:''}
@@ -937,7 +1051,7 @@ $('#sheet').addEventListener('click',async e=>{
   if(gp){d.pinned=gp.dataset.poster;shuffled[d.id]=d.pinned;save();render();openDetail(d.id);return}
   if(t.id==='tShuffle'){delete d.pinned;delete shuffled[d.id];save();render();openDetail(d.id);return}
   if(!items.includes(d))return;
-  const sb=t.closest('[data-stars]');if(sb){const n=Number(sb.dataset.stars);d.stars=n||undefined;d.ratedAt=Date.now();if(n&&!d.watched)d.watched=true;save();render();openDetail(d.id);status(n?`Rated ${d.title} ${n} star${n>1?'s':''}.`:'Rating cleared.');return}
+  const sb=t.closest('[data-stars]');if(sb){const n=Number(sb.dataset.stars);d.stars=n||undefined;d.ratedAt=Date.now();if(n&&!d.watched)d.watched=true;save();render();openDetail(d.id);status(n?`Rated ${d.title} ${n} star${n>1?'s':''}.`:'Rating cleared.');if(n===5)confetti(40);renderBadges(true);return}
   if(t.id==='tWatch'){d.watched=!d.watched;save();render();openDetail(d.id)}
   if(t.id==='tHave'){d.own=!owns(d);save();render();openDetail(d.id);status(d.own?`${d.title} is in the collection.`:`${d.title} moved to don't have yet.`)}
   if(t.id==='tFav'){d.fav=!d.fav;save();render();openDetail(d.id)}
@@ -1041,7 +1155,7 @@ function nightAct(v){
       n++;
       if(n<steps){show(pool[Math.floor(Math.random()*pool.length)]);setTimeout(tick,40+n*n*1.6);return}
       show(pick);spinning=false;try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}
-      $('#nightNote').innerHTML=`Tonight: <b>${esc(pick.title)}</b>${pick.year?' ('+esc(pick.year)+')':''}${pick.runtime?' · '+esc(hm(pick.runtime)):''}`;
+      $('#nightNote').innerHTML=`<div class="ticket"><div class="tk-l"><small>Admit one</small><b>${esc(pick.title)}</b><span>${esc([pick.year,pick.runtime?hm(pick.runtime):'',(pick.genres||[])[0]].filter(Boolean).join(' · '))}</span></div><div class="tk-r"><small>Tonight's feature</small><b>No. ${String(Math.floor(Math.random()*900)+100)}</b></div></div>`;confetti(50);
       $('#panel .acts').innerHTML=`<button class="b1" data-night="open:${esc(pick.id)}">Let's watch it</button><button class="b2" data-night="go:1">Spin again</button>`;
     };
     tick();
@@ -1103,7 +1217,7 @@ $('#discover').addEventListener('click',e=>{
   const s=e.target.closest('[data-star]');if(s)return openStar(s.dataset.star);
 });
 
-load();render();startMarquee();refreshArt();loadDiscover();
+load();render();startMarquee();refreshArt();loadDiscover();startFacts();
 /* ---------- first-run tutorial ---------- */
 function tourSteps(){
   const steps=[];
