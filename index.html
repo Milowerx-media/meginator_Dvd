@@ -276,6 +276,7 @@ body.busying .sheet{padding-top:60px}
 .pfact{margin:4px 0;color:#e9e3d6;font-size:15px}
 .wikip{margin:0 0 10px;line-height:1.6}
 @media(max-width:600px){.pgrid{grid-template-columns:104px minmax(0,1fr)}.pface{width:104px;height:104px}}
+.ver{font-size:12px;font-weight:700;letter-spacing:.5px;color:#f6f1ea;background:#0006;border:1px solid #f6f1ea44;border-radius:999px;padding:3px 10px;font-variant-numeric:tabular-nums}
 .credit{font-weight:700;color:var(--ink);margin:0 0 8px}
 .modebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:0}
 .modebar span{font-weight:700;color:var(--mute);margin-right:4px}
@@ -379,6 +380,7 @@ footer{color:var(--mute);font-size:13px}
   <div class="toprow">
     <div class="count" id="count" role="group" aria-label="Your collection">Loading…</div>
     <button class="ghost" id="bInstall" hidden>Install app</button>
+    <span class="ver" id="ver" title="App version">v1.30 · Dec 5</span>
   </div>
   <button class="nowshowing" id="nowShowing" hidden></button>
 </header>
@@ -1096,7 +1098,7 @@ function openSettings(msg){
   <div class="setgroup"><h3>Backup</h3>
    <p class="note">Your shelf is saved on this device. Export a backup now and then; import it to move your shelf to another phone.</p>
    <div class="alt"><button class="b2" id="bExport">Export backup</button><label>Import backup<input type="file" id="fImport" accept="application/json,.json"></label></div></div>
-  <div class="setgroup"><button class="b3" data-tour="replay">Replay the tutorial</button>
+  <div class="setgroup"><p class="note" style="margin:0 0 10px">App version <b>v1.30</b>, updated Dec 5, 2026.</p><button class="b3" data-tour="replay">Replay the tutorial</button>
    <p class="note" style="margin-top:12px">DVD Emporium is made by <a href="${CHANNEL}" target="_blank" rel="noopener">The Megan Milo</a>. Subscribe on YouTube for more.</p></div></div>`;
   openSheet();
 }
