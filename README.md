@@ -11,6 +11,7 @@ Live at: https://milowerx-media.github.io/meginator_Dvd/
 - **Make it yours:** the first screen asks whose Emporium it is, so anyone can use the link and see their own name at the top. Change it anytime in Settings.
 - **Simple layout:** your shelf comes first, with trending movies and stars of the week underneath, and tabs at the bottom for Shelf, + Add and Settings.
 - **Fun to use:** a theater-marquee sign with chasing lights, DVD cases standing on wooden shelves, a disc that slides out when you open a movie, confetti when you add one, badges to earn, "Did you know?" facts from your own collection, and an Admit One ticket for movie night.
+- **Actor pages:** tap anyone in a movie's cast (or a Star of the week) to see their photo, birthday, a Wikipedia write-up with a link to the full article, and their best-known movies.
 - **Full movie pages:** tap any movie anywhere to see the year, cast, awards (from Wikidata), trivia and trailer, then add it with I have it, Watched it or Want it.
 
 - **Browse by mood:** tap Date night, Love stories, Disaster, Scary, Holiday, 80s classics and more, or type something like "disaster movies" or "date night", to get a list of popular picks.
