@@ -391,7 +391,7 @@ footer{color:var(--mute);font-size:13px}
   <div class="toprow">
     <div class="count" id="count" role="group" aria-label="Your collection">Loading…</div>
     <button class="ghost" id="bInstall" hidden>Install app</button>
-    <span class="ver" id="ver" title="App version">v1.33 · Dec 5</span>
+    <span class="ver" id="ver" title="App version">v1.34 · Dec 5</span>
   </div>
   <button class="nowshowing" id="nowShowing" hidden></button>
 </header>
@@ -1143,7 +1143,7 @@ function openSettings(msg){
   <div class="setgroup"><h3>Backup</h3>
    <p class="note">Your shelf is saved on this device. Export a backup now and then; import it to move your shelf to another phone.</p>
    <div class="alt"><button class="b2" id="bExport">Export backup</button><label>Import backup<input type="file" id="fImport" accept="application/json,.json"></label></div></div>
-  <div class="setgroup"><p class="note" style="margin:0 0 10px">App version <b>v1.33</b>, updated Dec 5, 2026.</p><button class="b3" data-tour="replay">Replay the tutorial</button>
+  <div class="setgroup"><p class="note" style="margin:0 0 10px">App version <b>v1.34</b>, updated Dec 5, 2026.</p><button class="b3" data-tour="replay">Replay the tutorial</button>
    <p class="note" style="margin-top:12px">DVD Emporium is made by <a href="${CHANNEL}" target="_blank" rel="noopener">The Megan Milo</a>. Subscribe on YouTube for more.</p></div></div>`;
   openSheet();
 }
@@ -1416,7 +1416,7 @@ $('#shelf').addEventListener('click',e=>{
 
 $('#sheet').addEventListener('click',async e=>{
   const t=e.target;
-  if(t.id==='sheet'||t.closest('[data-x]'))return closeSheet();
+  if(t.id==='sheet'||t.closest('[data-x]'))return nav.length>1?navBack():closeSheet();
   if(t.id==='torch'){const v=$('#vid'),tr=v&&v.srcObject&&v.srcObject.getVideoTracks()[0];if(tr){const on=t.dataset.on!=='1';tr.applyConstraints({advanced:[{torch:on}]}).catch(()=>{});t.dataset.on=on?'1':'';t.textContent=on?'Flashlight off':'Flashlight'}return}
   if(t.id==='scanAgain'){const b=$('#scanTitle');if(b)b.hidden=true;scanMsg('Hold the barcode inside the box, about a hand\'s length away.');startCamera();return}
   if(t.closest('[data-gkey]'))return openGameKey();
@@ -1489,7 +1489,7 @@ $('#sheet').addEventListener('change',e=>{
   }
 });
 $('#sheet').addEventListener('input',e=>{if(e.target.id==='zoom'){const v=$('#vid'),tr=v&&v.srcObject&&v.srcObject.getVideoTracks()[0];if(tr)tr.applyConstraints({advanced:[{zoom:Number(e.target.value)}]}).catch(()=>{})}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('open'))closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#sheet').classList.contains('open'))nav.length>1?navBack():closeSheet()});
 
 /* rotating backdrops behind the title */
 let mqTimer=null,mqList=[],mqI=0;
