@@ -285,6 +285,9 @@ body.busying .sheet{padding-top:60px}
 .ytsearch{display:flex;flex-wrap:wrap;gap:8px}
 .ytlink{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border-radius:999px;background:var(--soft);color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;border:2px solid #e6211744}
 .ytlink::before{content:"▶";color:#e62117;font-size:11px}
+.navback{position:absolute;top:12px;left:12px;z-index:3;background:#f6f1ea;color:var(--forest);max-width:58%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:44px;padding:0 16px}
+.navback span{font-weight:700}
+.panel:has(.navback) .hgrid,.panel:has(.navback) .pgrid{padding-top:68px}
 .credit{font-weight:700;color:var(--ink);margin:0 0 8px}
 .modebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:0}
 .modebar span{font-weight:700;color:var(--mute);margin-right:4px}
@@ -388,7 +391,7 @@ footer{color:var(--mute);font-size:13px}
   <div class="toprow">
     <div class="count" id="count" role="group" aria-label="Your collection">Loading…</div>
     <button class="ghost" id="bInstall" hidden>Install app</button>
-    <span class="ver" id="ver" title="App version">v1.32 · Dec 5</span>
+    <span class="ver" id="ver" title="App version">v1.33 · Dec 5</span>
   </div>
   <button class="nowshowing" id="nowShowing" hidden></button>
 </header>
@@ -571,7 +574,8 @@ async function ensureTrailer(d){
 }
 function playTrailer(key,title){
   if(!/^[\w-]{6,20}$/.test(key))return;
-  $('#panel').innerHTML=`<div class="small" style="max-width:880px"><button class="close" data-back>Back</button><h2>${esc(title)}</h2>
+  navPush({t:'v',id:key});
+  $('#panel').innerHTML=`<div class="small" style="max-width:880px"><button class="close" data-navback>Back</button><h2>${esc(title)}</h2>
   <div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${key}?autoplay=1&rel=0" title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div></div>`;
   openSheet();
 }
@@ -1024,6 +1028,19 @@ function renderTop(){
 }
 const hm=m=>m?Math.floor(m/60)+'h '+(m%60)+'m':'';
 let lastDetail=null;
+/* history inside the popup, so Back goes to the page you came from */
+let nav=[];
+function navPush(e){const top=nav[nav.length-1];if(top&&top.t===e.t&&String(top.id)===String(e.id)){nav[nav.length-1]=Object.assign(top,e);return}nav.push(e)}
+function backLabel(){const prev=nav[nav.length-2];if(!prev)return'';return prev.t==='p'?prev.name||'actor':prev.t==='m'?(getItem(prev.id)?.title||'movie'):''}
+function backBtn(){const l=backLabel();return l?`<button class="navback" data-navback>‹ <span></span></button>`:''}
+function fillBack(){const b=$('#panel .navback span');if(b)b.textContent=backLabel()}
+function navBack(){
+  nav.pop();const prev=nav[nav.length-1];
+  if(!prev)return closeSheet();
+  if(prev.t==='m')return openDetail(prev.id,true);
+  if(prev.t==='p')return openPerson(prev.id,prev.name,prev.photo,true);
+  closeSheet();
+}
 const temp={};
 const getItem=id=>items.find(x=>x.id===id)||temp[id];
 async function openPage(id,opts={}){
@@ -1057,8 +1074,9 @@ async function ensureExtras(d){
   if(!isGame(d)&&!d.awardsAt)jobs.push(awards(d).then(a=>{d.awards=a}).catch(()=>{d.awards={won:0,noms:0,list:[]}}).finally(()=>{d.awardsAt=Date.now();if(onShelf())save();const el=$('#awardSec');if(el&&openId===d.id)el.outerHTML=awardsHTML(d)}));
   await Promise.all(jobs);
 }
-function openDetail(id){
+function openDetail(id,fromNav){
   const d=getItem(id);if(!d)return;openId=id;lastDetail=id;
+  if(!fromNav)navPush({t:'m',id:String(id)});
   $('#panel').dataset.upc='';$('#panel').dataset.plat='';
   const onShelf=items.includes(d);
   const imdb=/^tt\d{6,9}$/.test(d.imdb||'')?`https://www.imdb.com/title/${d.imdb}/`:`https://www.imdb.com/find/?q=${encodeURIComponent(d.title+' '+(d.year||''))}`;
@@ -1068,7 +1086,7 @@ function openDetail(id){
   const bd=img(bks[Math.floor(Math.random()*bks.length)],'w1280');
   const gal=[...new Set([d.poster,...(d.alts||[])].filter(Boolean))];
   const cur=posterOf(d);
-  $('#panel').innerHTML=`<button class="close" data-x>Close</button>
+  $('#panel').innerHTML=`${backBtn()}<button class="close" data-x>Close</button>
   <div class="hero" style="${bd?`background-image:url('${esc(bd)}')`:''}"><div class="hgrid"><div class="casewrap"><div class="disc" style="${img(posterOf(d),'w185')?`--lbl:url('${esc(img(posterOf(d),'w185'))}')`:''}"></div>${coverHTML(d,'w342')}</div><div>
    <h2>${esc(d.title)}</h2>${d.tagline?`<p class="tag">${esc(d.tagline)}</p>`:''}
    <div class="meta">${meta.map(m=>`<span>${esc(m)}</span>`).join('')}</div>
@@ -1096,7 +1114,7 @@ function openDetail(id){
    </div>
    ${d.upc?`<p class="note">Barcode ${esc(d.upc)}</p>`:''}`:''}
   </div>`;
-  openSheet();
+  openSheet();fillBack();if(!fromNav)$('#sheet').scrollTop=0;
   ensureTrailer(d);
   ensureExtras(d);
 }
@@ -1125,7 +1143,7 @@ function openSettings(msg){
   <div class="setgroup"><h3>Backup</h3>
    <p class="note">Your shelf is saved on this device. Export a backup now and then; import it to move your shelf to another phone.</p>
    <div class="alt"><button class="b2" id="bExport">Export backup</button><label>Import backup<input type="file" id="fImport" accept="application/json,.json"></label></div></div>
-  <div class="setgroup"><p class="note" style="margin:0 0 10px">App version <b>v1.32</b>, updated Dec 5, 2026.</p><button class="b3" data-tour="replay">Replay the tutorial</button>
+  <div class="setgroup"><p class="note" style="margin:0 0 10px">App version <b>v1.33</b>, updated Dec 5, 2026.</p><button class="b3" data-tour="replay">Replay the tutorial</button>
    <p class="note" style="margin-top:12px">DVD Emporium is made by <a href="${CHANNEL}" target="_blank" rel="noopener">The Megan Milo</a>. Subscribe on YouTube for more.</p></div></div>`;
   openSheet();
 }
@@ -1140,7 +1158,7 @@ function markOnShelf(){
 }
 let sheetScroll=null;
 function openSheet(){if(!$('#sheet').classList.contains('open'))sheetScroll=window.scrollY;$('#sheet').classList.add('open');const x=$('#panel [data-x]');x&&x.focus()}
-function closeSheet(){if($('#panel .tour'))set('dvdshelf.tour','1');stopScanner();$('#sheet').classList.remove('open');openId=null;markOnShelf();if(sheetScroll!=null){const y=sheetScroll;sheetScroll=null;requestAnimationFrame(()=>window.scrollTo(0,y))}}
+function closeSheet(){nav=[];if($('#panel .tour'))set('dvdshelf.tour','1');stopScanner();$('#sheet').classList.remove('open');openId=null;markOnShelf();if(sheetScroll!=null){const y=sheetScroll;sheetScroll=null;requestAnimationFrame(()=>window.scrollTo(0,y))}}
 
 /* ---------- events ---------- */
 $('#bScan').addEventListener('click',openScanner);
@@ -1408,10 +1426,10 @@ $('#sheet').addEventListener('click',async e=>{
   const per=t.closest('[data-person]');if(per)return openPerson(per.dataset.person,per.dataset.pname,per.dataset.pphoto);
   const tg=t.closest('[data-tour]');if(tg)return tourAct(tg.dataset.tour);
   if(t.id==='tourInstall'){$('#bInstall').click();return}
-  if(t.closest('[data-clip]')){const dd=items.find(x=>x.id===openId);if(dd&&dd.clip){$('#panel').innerHTML=`<div class="small" style="max-width:880px"><button class="close" data-back>Back</button><h2>${esc(dd.title)}</h2><div class="vid"><video src="${esc(dd.clip)}" controls autoplay playsinline style="position:absolute;inset:0;width:100%;height:100%"></video></div></div>`;openSheet()}return}
+  if(t.closest('[data-clip]')){const dd=items.find(x=>x.id===openId);if(dd&&dd.clip){navPush({t:'v',id:'clip'});$('#panel').innerHTML=`<div class="small" style="max-width:880px"><button class="close" data-navback>Back</button><h2>${esc(dd.title)}</h2><div class="vid"><video src="${esc(dd.clip)}" controls autoplay playsinline style="position:absolute;inset:0;width:100%;height:100%"></video></div></div>`;openSheet()}return}
   const yv=t.closest('[data-yt]');if(yv){return playTrailer(yv.dataset.yt,yv.dataset.ytname||'Video')}
   const tr=t.closest('[data-trailer]');if(tr){const dd=items.find(x=>x.id===openId);return playTrailer(tr.dataset.trailer,dd?dd.title+' trailer':'Trailer')}
-  if(t.closest('[data-back]')){const id=lastDetail;return id?openDetail(id):closeSheet()}
+  if(t.closest('[data-navback],[data-back]'))return navBack();
   const mn=t.closest('[data-night]');if(mn)return nightAct(mn.dataset.night);
   const pv=t.closest('[data-prev]');if(pv)return openPage(pv.dataset.prev,{upc:$('#panel').dataset.upc||'',plat:$('#panel').dataset.plat||''});
   const op=t.closest('[data-open]');if(op)return openDetail(op.dataset.open);
@@ -1603,12 +1621,14 @@ async function wikiForPerson(p){
 }
 const age=(b,d)=>{if(!b)return'';const B=new Date(b),D=d?new Date(d):new Date();let a=D.getFullYear()-B.getFullYear();if(D<new Date(D.getFullYear(),B.getMonth(),B.getDate()))a--;return a};
 const niceDate=s=>{if(!s)return'';const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'})};
-let personSeq=0;
-async function openPerson(pid,pname,photo){
+let personSeq=0;const personCache={};
+async function openPerson(pid,pname,photo,fromNav){
   const seq=++personSeq;
+  if(!fromNav)navPush({t:'p',id:String(pid||pname),name:pname,photo});
+  else{const top=nav[nav.length-1];if(top)pid=/^\d+$/.test(top.id)?top.id:pid}
   const face=p=>img(p,'w342')?`background-image:url('${esc(img(p,'w342'))}')`:'';
   // show the page straight away, then fill it in
-  $('#panel').innerHTML=`<button class="close" data-back>Back</button>
+  $('#panel').innerHTML=`${backBtn()}<button class="close" data-x>Close</button>
   <div class="hero"><div class="pgrid"><div class="pface" id="pFace" style="${face(photo)}"></div><div>
    <h2 id="pName"></h2><div class="meta" id="pMeta"></div><div id="pFacts"><p class="note loading" style="color:#e9e3d6"><i class="minidisc"></i>Looking them up…</p></div></div></div></div>
   <div class="pbody">
@@ -1616,16 +1636,16 @@ async function openPerson(pid,pname,photo){
    <div id="pFilms"><h3>Known for</h3><div class="strip">${Array.from({length:4},()=>'<div class="tcard"><div class="skc"></div><div class="skl"></div></div>').join('')}</div></div>
   </div>`;
   $('#pName').textContent=pname||'';
-  openSheet();$('#sheet').scrollTop=0;
+  openSheet();fillBack();$('#sheet').scrollTop=0;
   let p=null,err='';
   try{
     if(!pid&&pname){const r=await tmdb('/search/person',{query:pname});pid=r.results?.[0]?.id}
-    if(pid)p=await tmdb('/person/'+pid,{append_to_response:'movie_credits'});
+    if(pid)p=personCache[pid]||(personCache[pid]=await tmdb('/person/'+pid,{append_to_response:'movie_credits'}));
   }catch(e){err=e.message||'Could not reach TMDB.'}
   if(seq!==personSeq||!$('#pFacts'))return;
   if(p){
     if(p.profile_path)$('#pFace').setAttribute('style',face(p.profile_path));
-    $('#pName').textContent=p.name||pname||'';
+    $('#pName').textContent=p.name||pname||'';{const top=nav[nav.length-1];if(top&&top.t==='p'){top.name=p.name||pname;top.photo=top.photo||p.profile_path;top.id=String(p.id)}}
     $('#pMeta').innerHTML=[p.known_for_department==='Acting'?'Actor':p.known_for_department].filter(Boolean).map(m=>`<span>${esc(m)}</span>`).join('');
     const born=p.birthday?`Born ${niceDate(p.birthday)}${p.place_of_birth?' in '+p.place_of_birth:''}${p.deathday?'':` (age ${age(p.birthday)})`}`:'';
     const died=p.deathday?`Died ${niceDate(p.deathday)}${p.birthday?` (age ${age(p.birthday,p.deathday)})`:''}`:'';
