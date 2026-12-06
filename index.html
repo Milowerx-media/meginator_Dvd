@@ -187,6 +187,19 @@ body.busying .sheet{padding-top:60px}
 .ticket small{display:block;text-transform:uppercase;letter-spacing:2px;font-size:11px;font-weight:700;opacity:.75}
 .ticket b{display:block;font-family:Limelight,serif;font-size:20px;line-height:1.15;margin:2px 0}
 .ticket span{font-size:13px}
+.bigsearch{display:flex;gap:8px;background:var(--card);border:2px solid var(--mustard);border-radius:999px;padding:6px;box-shadow:0 6px 18px #0002}
+.bigsearch input{flex:1;border:0;background:none;color:var(--ink);font-size:18px;padding:8px 12px;min-width:0}
+.bigsearch input:focus{outline:none}
+.bigsearch:focus-within{box-shadow:0 0 0 4px #d9a44155,0 6px 18px #0002}
+.bigsearch button{background:var(--mustard);color:#1f2a26}
+.live{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:16px 12px;margin-top:10px}
+.lr{background:none;padding:0;min-height:0;text-align:left;color:var(--ink);font-weight:400;animation:pop .35s cubic-bezier(.2,.9,.3,1.3) both}
+.lr .cover{box-shadow:0 8px 14px -6px #0008}
+.lr b{display:block;font-size:14px;line-height:1.25;margin-top:6px}
+.lr span{font-size:12px;color:var(--mute)}
+.add.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.add.two>button{min-height:76px}
+@media(max-width:760px){.add.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .credit{font-weight:700;color:var(--ink);margin:0 0 8px}
 .modebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:0}
 .modebar span{font-weight:700;color:var(--mute);margin-right:4px}
@@ -327,10 +340,14 @@ footer{color:var(--mute);font-size:13px}
 <main id="viewAdd" class="view" hidden>
   <div class="band" style="padding-bottom:0"><h2 class="vh">Add to the shelf</h2></div>
   <div class="band modebar" id="modebar" role="radiogroup" aria-label="What are you adding?" hidden><span>Adding:</span><button class="chip" data-mode="movie" role="radio">DVDs</button><button class="chip" data-mode="game" role="radio">Games</button></div>
-  <section class="band add" aria-label="Ways to add">
+  <section class="band" aria-label="Search for a title" style="padding-bottom:0">
+    <form class="bigsearch" id="typedForm" role="search"><input id="typed" type="search" placeholder="Start typing a title…" autocomplete="off" aria-label="Movie title" enterkeyhint="search"><button aria-label="Search">Find</button></form>
+    <p class="note" id="liveNote">Results show up as you type. Tap one to see it and add it.</p>
+    <div class="live" id="liveResults"></div>
+  </section>
+  <section class="band add two" aria-label="Other ways to add">
     <button class="a1" id="bScan">Scan the barcode<small>Point the camera at the back of the case</small></button>
     <button class="a2" id="bCover">Photo of the cover<small>Reads the title off the front</small></button>
-    <form class="a3" id="typedForm"><span>Type a title</span><div><input id="typed" placeholder="e.g. Spirited Away" autocomplete="off" aria-label="Movie title"><button>Find</button></div></form>
     <input type="file" id="fCover" accept="image/*" capture="environment" hidden>
   </section>
 </main>
@@ -605,7 +622,7 @@ async function addMovie(tmdbId,upc,opts={}){
     if(!m.triviaAt&&!(m.trivia||[]).length){try{busyMsg('Digging up trivia…');const tv=await trivia(m);m.trivia=tv.facts;m.wiki=tv.wiki;m.triviaAt=Date.now()}catch(e){}}
     const d=Object.assign(m,{upc:upc||'',addedAt:Date.now(),watched:!!opts.watched,own:opts.own!==false,fav:false,notes:''});
     if(isGame(d))d.myPlat=plat&&d.plats.some(p=>p.toLowerCase().includes(plat.toLowerCase().split(' ')[0]))?(d.plats.find(p=>p===plat)||plat):(d.plats.length===1?d.plats[0]:plat);
-    busyEnd();items.push(d);save();render();startMarquee();closeSheet();showView('shelf');confetti();toast('Added to the Emporium!');renderBadges(true);startFacts();status(`Added ${d.title}${d.year?' ('+d.year+')':''}.`);openDetail(d.id);
+    busyEnd();items.push(d);save();render();startMarquee();closeSheet();showView('shelf');$('#typed').value='';$('#liveResults').innerHTML='';confetti();toast('Added to the Emporium!');renderBadges(true);startFacts();status(`Added ${d.title}${d.year?' ('+d.year+')':''}.`);openDetail(d.id);
   }catch(e){busyEnd();status(e.message||'Could not add that movie.',true)}
 }
 async function findAndPick(query,upc,heading,forceGame){
@@ -990,7 +1007,7 @@ $('#bSettings').addEventListener('click',()=>openSettings());
 function setMode(m){
   addMode=m;try{localStorage.setItem('dvdshelf.mode',m)}catch(e){}
   document.querySelectorAll('[data-mode]').forEach(b=>{const on=b.dataset.mode===m;b.setAttribute('aria-pressed',on);b.setAttribute('aria-checked',on)});
-  $('#typed').placeholder=m==='game'?'e.g. Halo Infinite':'e.g. Spirited Away';
+  $('#typed').placeholder=m==='game'?'Start typing a game…':'Start typing a title…';$('#liveResults').innerHTML='';
   $('#typed').setAttribute('aria-label',m==='game'?'Game title':'Movie title');
   $('#bCover').querySelector('small').textContent=m==='game'?'Reads the game title off the front':'Reads the title off the front';
   if(m==='game'&&gamesOn()&&!get(LSG))openGameKey();
@@ -1016,7 +1033,23 @@ function applyGames(){
   $('#kindF').querySelector('option[value=""]').textContent=on||has?'Movies, TV & games':'Movies & TV';
   if(!on&&addMode==='game')setMode('movie');
 }
-$('#typedForm').addEventListener('submit',e=>{e.preventDefault();const t=$('#typed').value.trim();if(!t)return;$('#typed').value='';findAndPick(t,'')});
+/* live search as you type, straight from TMDB (no barcode needed) */
+let liveT=null,liveSeq=0;
+async function liveSearch(q){
+  const seq=++liveSeq,box=$('#liveResults');
+  if(q.length<2){box.innerHTML='';$('#liveNote').textContent='Results show up as you type. Tap one to see it and add it.';return}
+  if(!get(addMode==='game'?LSG:LSK)){box.innerHTML='';$('#liveNote').textContent=addMode==='game'?'Add your free games key in Settings to search games.':'Add your free movie key in Settings to search.';return}
+  $('#liveNote').innerHTML='<span class="loading"><i class="minidisc"></i>Searching…</span>';
+  try{
+    const res=addMode==='game'?await searchGames(q):await searchMovies(q);
+    if(seq!==liveSeq)return;
+    $('#liveNote').textContent=res.length?'Tap the right one.':'No matches yet. Keep typing, or try fewer words.';
+    box.innerHTML=res.slice(0,12).map(r=>{const on=items.some(x=>x.id===String(r.id));return `<button class="lr" data-live="${esc(r.id)}"><div class="cover">${img(r.poster_path,'w185')?`<img alt="" loading="lazy" src="${esc(img(r.poster_path,'w185'))}">`:`<div class="ph">${esc(r.title)}</div>`}${on?'<span class="onshelf">On your shelf</span>':''}</div><b>${esc(r.title)}</b><span>${esc([(r.release_date||'').slice(0,4),r.kind==='tv'?'TV series':'',r.kind==='game'?(r.plats||[]).slice(0,2).join(', '):''].filter(Boolean).join(' · '))}</span></button>`}).join('');
+  }catch(e){if(seq===liveSeq)$('#liveNote').textContent=e.message||'Search failed.'}
+}
+$('#typed').addEventListener('input',e=>{clearTimeout(liveT);const q=e.target.value.trim();liveT=setTimeout(()=>liveSearch(q),280)});
+$('#liveResults').addEventListener('click',e=>{const b=e.target.closest('[data-live]');if(b)openPage(b.dataset.live)});
+$('#typedForm').addEventListener('submit',e=>{e.preventDefault();const t=$('#typed').value.trim();if(!t)return;clearTimeout(liveT);liveSearch(t);$('#typed').blur()});
 $('#q').addEventListener('input',e=>{st.q=e.target.value;render()});
 $('#genre').addEventListener('change',e=>{st.genre=e.target.value;render()});
 $('#sort').addEventListener('change',e=>{st.sort=e.target.value;render()});
@@ -1236,10 +1269,11 @@ function tourSteps(){
     <ol class="steps"><li>Make a free account at <a href="https://www.themoviedb.org/signup" target="_blank" rel="noopener">themoviedb.org</a>.</li><li>Go to <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">Settings → API</a> and request a key. Choose "Personal" use.</li><li>Copy the <b>API Key</b> and paste it here.</li></ol>
     <input class="field" id="tourKeyIn" type="password" autocomplete="off" placeholder="Paste your TMDB key" aria-label="TMDB key" value="${esc(get(LSK)||'')}">
     <p class="note" id="tourKeyNote">${get(LSK)?'Key saved. You\'re all set.':'You can skip this and add it later in Settings.'}</p>`});
-  steps.push({t:"Adding your DVDs",b:`<p>Tap <b>+ Add</b> at the bottom of the screen. There are three ways:</p><div class="tips">
+  steps.push({t:"Adding your DVDs",b:`<p>Tap <b>+ Add</b> at the bottom of the screen.</p><div class="tips">
+    <div><b class="dot" style="background:var(--mustard)"></b><span><b>Just start typing.</b> Posters pop up as you type. Tap the right one and add it. This is the fastest way.</span></div>
     <div><b class="dot" style="background:var(--clay)"></b><span><b>Scan the barcode.</b> Point at the striped barcode on the back of the case. Hold it about a hand's length away and slide <b>Zoom</b> up if it's blurry. Use <b>Flashlight</b> in dim light. It grabs the barcode on its own once it's sharp.</span></div>
     <div><b class="dot" style="background:var(--sage)"></b><span><b>Photo of the cover.</b> Snap the front and pick the right movie from the matches.</span></div>
-    <div><b class="dot" style="background:var(--mustard)"></b><span><b>Type a title.</b> The fallback when a barcode isn't found. Add the year for remakes, like "Dune 2021".</span></div></div>`});
+    </div>`});
   steps.push({t:"Have it, watched it, loved it",b:`<p>Tap any movie on your shelf to open its page.</p><div class="tips">
     <div><b class="dot" style="background:var(--sage)"></b><span><b>I have it</b> and <b>Watched</b> are switches. Turn them on or off. Movies you don't own get a "Don't have" tag.</span></div>
     <div><b class="dot" style="background:var(--mustard)"></b><span><b>Rate it</b> 1 to 5 stars and write a review. Your favorites land in <b>${esc(poss(ownerName()))} top 10</b> on your shelf.</span></div>
