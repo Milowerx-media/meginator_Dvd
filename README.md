@@ -9,7 +9,8 @@ Live at: https://milowerx-media.github.io/meginator_Dvd/
 ## Features
 
 - **Make it yours:** the first screen asks whose Emporium it is, so anyone can use the link and see their own name at the top. Change it anytime in Settings.
-- **Simple layout:** your shelf comes first, with tabs at the bottom for Shelf, + Add, Discover and Settings.
+- **Simple layout:** your shelf comes first, with trending movies and stars of the week underneath, and tabs at the bottom for Shelf, + Add and Settings.
+- **Full movie pages:** tap any movie anywhere to see the year, cast, awards (from Wikidata), trivia and trailer, then add it with I have it, Watched it or Want it.
 
 - **Add movies three ways:** live barcode scanning with the phone camera (or a barcode photo, or typing the numbers), reading the title off a cover photo, or typing a title.
 - **Video games (optional):** turn on in Settings, then switch Adding to Games to catalog Xbox, PlayStation and Switch games, with cover art, screenshots, platform, ratings and trailers from RAWG. Game barcodes are recognized automatically. Needs a free RAWG key (rawg.io/apidocs); the app asks for it the first time.

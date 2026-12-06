@@ -86,7 +86,7 @@ a{color:inherit}
 .view[hidden]{display:none}
 .vh{font-size:30px}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px max(2vw,8px) calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px #1f2a2614}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:8px max(2vw,8px) calc(8px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);box-shadow:0 -4px 16px #1f2a2614}
 .tabbar button{background:none;color:var(--mute);border-radius:14px;padding:0 6px;font-size:15px}
 .tabbar button[aria-current]{color:var(--forest);background:var(--soft)}
 .tabbar .plus{background:var(--clay);color:#fff}
@@ -110,6 +110,15 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .alt .searchrow{flex:1 1 100%!important;width:100%}
 .alt .searchrow .field{min-width:0;flex:1}
 body.busying .sheet{padding-top:60px}
+.addbar{background:var(--soft);border-radius:16px;padding:12px 14px}
+.addbar p{margin:0 0 8px}
+.addbar .b3{color:var(--clay);border-color:var(--clay)}
+.awardline{font-size:18px;margin:0 0 6px}
+.awards{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:6px}
+.awards li{background:var(--soft);border-left:5px solid var(--mustard);border-radius:10px;padding:8px 12px}
+.awards li span{color:var(--mute);font-size:14px;white-space:nowrap}
+.keycard{background:var(--soft);border-radius:18px;padding:18px;display:grid;gap:8px;justify-items:start}
+.keycard p{margin:0}
 .credit{font-weight:700;color:var(--ink);margin:0 0 8px}
 .modebar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:0}
 .modebar span{font-weight:700;color:var(--mute);margin-right:4px}
@@ -236,6 +245,13 @@ footer{color:var(--mute);font-size:13px}
     <div class="strip" id="topRow"></div>
   </section>
   <section class="band shelf" id="shelf" aria-label="Collection"></section>
+  <section class="band discover" id="discover" hidden aria-label="Trending">
+    <h2>Trending this week</h2>
+    <div class="strip" id="trendRow"></div>
+    <h2>Stars of the week</h2>
+    <div class="strip" id="starRow"></div>
+  </section>
+  <div class="band" id="discoverEmpty" hidden><div class="keycard"><b>Posters, movie stars and trivia are one step away.</b><p class="note">Add your free movie key (TMDB) and this page fills up with what's trending and the stars of the week.</p><button class="b2" id="keyCardBtn">Add my key</button></div></div>
 </main>
 
 <main id="viewAdd" class="view" hidden>
@@ -249,21 +265,10 @@ footer{color:var(--mute);font-size:13px}
   </section>
 </main>
 
-<main id="viewDiscover" class="view" hidden>
-  <div class="band" style="padding-bottom:0"><h2 class="vh">Discover</h2><p class="note" style="margin:4px 0 0">What's popular right now. Tap anything to add it as I have it, Watched it or Want it.</p></div>
-  <section class="band discover" id="discover" hidden aria-label="Discover">
-    <h2>Trending this week</h2>
-    <div class="strip" id="trendRow"></div>
-    <h2>Stars of the week</h2>
-    <div class="strip" id="starRow"></div>
-  </section>
-  <p class="band note" id="discoverEmpty">Add your free TMDB key in Settings to see what's trending.</p>
-</main>
 
 <nav class="tabbar" aria-label="Main">
   <button data-view="shelf" aria-current="page">Shelf</button>
   <button data-view="add" class="plus">+ Add</button>
-  <button data-view="discover">Discover</button>
   <button id="bSettings">Settings</button>
 </nav>
 
@@ -477,6 +482,22 @@ async function wikiTitle(m){
   const r=await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch='+encodeURIComponent(m.title+' '+m.year+(m.kind==='tv'?' TV series':m.kind==='game'?' video game':' film')));
   const j=await r.json();return j.query?.search?.[0]?.title||'';
 }
+async function awards(m){
+  if(!/^tt\d{6,9}$/.test(m.imdb||''))return{won:0,noms:0,list:[]};
+  const q=`SELECT ?award ?awardLabel ?kind (YEAR(?t) AS ?y) WHERE{?i wdt:P345 "${m.imdb}".
+  {?i p:P166 ?s. ?s ps:P166 ?award. BIND("won" AS ?kind)} UNION {?i p:P1411 ?s. ?s ps:P1411 ?award. BIND("nom" AS ?kind)}
+  OPTIONAL{?s pq:P585 ?t} SERVICE wikibase:label{bd:serviceParam wikibase:language "en".}}`;
+  const r=await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(q));
+  const j=await r.json();const rows=j.results?.bindings||[];
+  const seen=new Set(),wins=[];let noms=0;
+  for(const b of rows){
+    const k=b.award?.value+'|'+(b.kind?.value);if(seen.has(k))continue;seen.add(k);
+    if(b.kind?.value==='won'){const name=b.awardLabel?.value||'';if(name&&!/^Q\d+$/.test(name))wins.push({name,y:b.y?.value||''})}else noms++;
+  }
+  const rank=n=>/academy award|oscar/i.test(n)?0:/golden globe/i.test(n)?1:/bafta|british academy/i.test(n)?2:/emmy/i.test(n)?3:/grammy|annie|saturn|cannes|palme|screen actors/i.test(n)?4:5;
+  wins.sort((a,b)=>rank(a.name)-rank(b.name));
+  return{won:wins.length,noms:Math.max(noms,0),list:wins.slice(0,6)};
+}
 async function trivia(m){
   const t=await wikiTitle(m);if(!t)return{facts:[],wiki:''};
   const r=await fetch('https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&format=json&origin=*&titles='+encodeURIComponent(t));
@@ -508,9 +529,11 @@ async function addMovie(tmdbId,upc,opts={}){
   if(items.some(x=>x.id===String(tmdbId))){closeSheet();status('That one is already on the shelf.');openDetail(String(tmdbId));return}
   busyStart('Getting the details…');
   try{
-    const m=await details(tmdbId);
-    let tv={facts:[],wiki:''};try{busyMsg('Digging up trivia…');tv=await trivia(m)}catch(e){}
-    const d=Object.assign(m,{trivia:tv.facts,wiki:tv.wiki,upc:upc||'',addedAt:Date.now(),watched:!!opts.watched,own:opts.own!==false,fav:false,notes:''});
+    const key=String(tmdbId);
+    const m=temp[key]||await details(tmdbId);
+    if(temp[key]){upc=upc||m._upc||'';delete m._upc;delete temp[key]}
+    if(!m.triviaAt&&!(m.trivia||[]).length){try{busyMsg('Digging up trivia…');const tv=await trivia(m);m.trivia=tv.facts;m.wiki=tv.wiki;m.triviaAt=Date.now()}catch(e){}}
+    const d=Object.assign(m,{upc:upc||'',addedAt:Date.now(),watched:!!opts.watched,own:opts.own!==false,fav:false,notes:''});
     if(isGame(d))d.myPlat=plat&&d.plats.some(p=>p.toLowerCase().includes(plat.toLowerCase().split(' ')[0]))?(d.plats.find(p=>p===plat)||plat):(d.plats.length===1?d.plats[0]:plat);
     busyEnd();items.push(d);save();render();startMarquee();closeSheet();showView('shelf');status(`Added ${d.title}${d.year?' ('+d.year+')':''}.`);openDetail(d.id);
   }catch(e){busyEnd();status(e.message||'Could not add that movie.',true)}
@@ -525,9 +548,10 @@ function showPicker(query,res,upc,heading,preview){
   $('#panel').innerHTML=`<div class="small"><button class="close" data-x>Close</button>
   <h2>${esc(heading||'Which one is it?')}</h2>
   <form class="searchrow" id="pickForm"><input class="field" id="pickQ" value="${esc(query)}" aria-label="Search"><button class="b1">Search</button></form>
-  <div class="results">${res.length?res.slice(0,10).map(r=>`<button class="res" ${preview?'data-prev':'data-pick'}="${esc(r.id)}"><div class="cover">${img(r.poster_path,'w92')?`<img alt="" src="${esc(img(r.poster_path,'w92'))}">`:'<div class="ph"></div>'}</div><div><b>${esc(r.title)}</b><span>${esc((r.release_date||'').slice(0,4)||'Year unknown')}${r.kind==='tv'?' · TV series':''}${r.kind==='game'?' · '+esc((r.plats||[]).slice(0,3).join(', ')||'Game'):''}${r.original_title&&r.original_title!==r.title?' · '+esc(r.original_title):''}</span></div></button>`).join(''):'<p class="note">No matches. Try a shorter title, or add the year like "Heat 1995".</p>'}</div></div>`;
+  <div class="results">${res.length?res.slice(0,10).map(r=>`<button class="res" ${preview||!upc?'data-prev':'data-pick'}="${esc(r.id)}"><div class="cover">${img(r.poster_path,'w92')?`<img alt="" src="${esc(img(r.poster_path,'w92'))}">`:'<div class="ph"></div>'}</div><div><b>${esc(r.title)}</b><span>${esc((r.release_date||'').slice(0,4)||'Year unknown')}${r.kind==='tv'?' · TV series':''}${r.kind==='game'?' · '+esc((r.plats||[]).slice(0,3).join(', ')||'Game'):''}${r.original_title&&r.original_title!==r.title?' · '+esc(r.original_title):''}</span></div></button>`).join(''):'<p class="note">No matches. Try a shorter title, or add the year like "Heat 1995".</p>'}</div></div>`;
   $('#panel').dataset.upc=upc||'';
   openSheet();
+  if(!upc&&res.length===1)openPage(res[0].id);
 }
 
 /* barcode */
@@ -570,11 +594,17 @@ async function lookupUPC(code){
   const t0=Date.now();
   const note=p=>scanMsg(`Got it: <b>${esc(code)}</b>. ${p===0?'Looking it up…':p===1?'The barcode service is slow today, still trying…':'Almost there, one more try…'}<div class="progress" style="margin-top:8px"><i></i></div>`);
   busyStart('Looking up barcode '+code+'…');
-  const hint=setTimeout(()=>{if($('#scanTitle')&&$('#scanTitle').hidden){showTitleBox(code,true)}},5000);
+  let gaveUp=false;
+  const hint=setTimeout(()=>{
+    gaveUp=true;busyEnd();
+    scanMsg(`Got it: <b>${esc(code)}</b>. The free barcode service is slow right now, so type the title and I'll find it. <span class="note">(I'll keep checking in the background.)</span>`);
+    showTitleBox(code);
+  },4000);
   let title='';
-  try{title=await upcTitle(code,p=>{note(p);if(p)busyMsg('Barcode service is slow, still trying…')})}
-  catch(e){clearTimeout(hint);busyEnd();scanMsg(`The free barcode service didn't answer after ${Math.round((Date.now()-t0)/1000)} seconds. <button class="b1" id="scanAgain" style="min-height:36px">Try again</button> or type the title below.`);showTitleBox(code);return}
-  clearTimeout(hint);busyEnd();
+  try{title=await upcTitle(code,p=>{if(!gaveUp){note(p);if(p)busyMsg('Barcode service is slow, still trying…')}})}
+  catch(e){clearTimeout(hint);if(!gaveUp){busyEnd();scanMsg(`The free barcode service didn't answer. <button class="b1" id="scanAgain" style="min-height:36px">Try again</button> or type the title below.`);showTitleBox(code)}return}
+  clearTimeout(hint);if(!gaveUp)busyEnd();
+  if(gaveUp){const box=$('#scanTitle');const typed=box&&box.querySelector('input').value.trim();if(!box||typed)return}
   if(!title){scanMsg(`Barcode <b>${esc(code)}</b> isn't in the free barcode database. <button class="b1" id="scanAgain" style="min-height:36px">Scan again</button> or type the title below.`);showTitleBox(code);return}
   stopScanner();const looksGame=/\b(xbox|playstation|ps ?[1-5]|ps vita|psp|nintendo|switch|wii|gamecube|3ds|video ?game)\b/i.test(title);if(looksGame&&!gamesOn()){scanMsg(`That barcode is a video game: <b>${esc(title.slice(0,80))}</b>. Game cataloging is turned off. <button class="b1" data-enable-games="1" style="min-height:36px">Turn on games</button>`);window._pendingGame={title,code};return}
   findAndPick(title,code,'Found: '+title.slice(0,80),looksGame);
@@ -726,8 +756,43 @@ function renderTop(){
 }
 const hm=m=>m?Math.floor(m/60)+'h '+(m%60)+'m':'';
 let lastDetail=null;
+const temp={};
+const getItem=id=>items.find(x=>x.id===id)||temp[id];
+async function openPage(id,opts={}){
+  id=String(id);
+  if(items.some(x=>x.id===id))return openDetail(id);
+  if(!temp[id]){
+    busyStart('Opening…');
+    try{temp[id]=await details(id)}catch(e){busyEnd();status(e.message||'Could not open that one.',true);return}
+    busyEnd();
+  }
+  temp[id]._upc=opts.upc||'';
+  openDetail(id);
+}
+function awardsHTML(d){
+  if(isGame(d))return'';
+  if(!d.awardsAt)return`<div id="awardSec"><h3>Awards</h3><p class="note">Checking the awards…</p><div class="progress"><i></i></div></div>`;
+  const a=d.awards||{won:0,noms:0,list:[]};
+  if(!a.won&&!a.noms)return`<div id="awardSec"><h3>Awards</h3><p class="note">No major awards on record.</p></div>`;
+  return`<div id="awardSec"><h3>Awards</h3><p class="awardline"><b>${a.won}</b> win${a.won===1?'':'s'}${a.noms?` · <b>${a.noms}</b> nomination${a.noms===1?'':'s'}`:''}</p>
+   ${a.list.length?`<ul class="awards">${a.list.map(w=>`<li>${esc(w.name)}${w.y?` <span>${esc(w.y)}</span>`:''}</li>`).join('')}</ul>`:''}<p class="note">From Wikidata.</p></div>`;
+}
+function triviaHTML(d){
+  if(!d.triviaAt&&!(d.trivia||[]).length)return`<div id="trivSec"><h3>Trivia</h3><p class="note">Digging up trivia…</p><div class="progress"><i></i></div></div>`;
+  return`<div id="trivSec"><h3>Trivia</h3>${(d.trivia||[]).length?`<ul class="trivia">${d.trivia.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="note">No trivia found for this one yet.</p>'}
+   <p class="note">${d.wiki&&d.wiki.startsWith('https://')?`From <a href="${esc(d.wiki)}" target="_blank" rel="noopener">Wikipedia</a>. `:''}<button class="b3" id="tTriv" style="min-height:36px;margin-top:6px">Refresh trivia</button></p></div>`;
+}
+async function ensureExtras(d){
+  const onShelf=()=>items.includes(d);
+  const jobs=[];
+  if(!d.triviaAt&&!(d.trivia||[]).length)jobs.push(trivia(d).then(tv=>{d.trivia=tv.facts;d.wiki=tv.wiki}).catch(()=>{d.trivia=d.trivia||[]}).finally(()=>{d.triviaAt=Date.now();if(onShelf())save();const el=$('#trivSec');if(el&&openId===d.id)el.outerHTML=triviaHTML(d)}));
+  if(!isGame(d)&&!d.awardsAt)jobs.push(awards(d).then(a=>{d.awards=a}).catch(()=>{d.awards={won:0,noms:0,list:[]}}).finally(()=>{d.awardsAt=Date.now();if(onShelf())save();const el=$('#awardSec');if(el&&openId===d.id)el.outerHTML=awardsHTML(d)}));
+  await Promise.all(jobs);
+}
 function openDetail(id){
-  const d=items.find(x=>x.id===id);if(!d)return;openId=id;lastDetail=id;
+  const d=getItem(id);if(!d)return;openId=id;lastDetail=id;
+  $('#panel').dataset.upc='';$('#panel').dataset.plat='';
+  const onShelf=items.includes(d);
   const imdb=/^tt\d{6,9}$/.test(d.imdb||'')?`https://www.imdb.com/title/${d.imdb}/`:`https://www.imdb.com/find/?q=${encodeURIComponent(d.title+' '+(d.year||''))}`;
   const G=isGame(d);
   const meta=G?[d.year,d.myPlat||'',d.cert,d.metacritic?('Metacritic '+d.metacritic):'',d.rating?('RAWG '+d.rating+'/10'):'',d.playtime?('About '+d.playtime+'h to play'):'',...(d.genres||[])].filter(Boolean):[d.year,d.kind==='tv'?('TV series'+(d.seasons?' · '+d.seasons+' season'+(d.seasons>1?'s':''):'')):'',d.cert,d.kind==='tv'?(d.runtime?d.runtime+' min episodes':''):hm(d.runtime),d.rating?('TMDB '+d.rating+'/10'):'',...(d.genres||[])].filter(Boolean);
@@ -742,14 +807,16 @@ function openDetail(id){
    ${d.director?`<p><b>${G?'Developed by':d.kind==='tv'?'Created by':'Directed by'}</b> ${esc(d.director)}</p>`:''}${G&&d.publisher?`<p><b>Published by</b> ${esc(d.publisher)}</p>`:''}
    ${d.overview?`<p>${esc(d.overview)}</p>`:''}</div></div></div>
   <div class="pbody">
-   ${G&&(d.plats||[]).length?`<div><h3>My copy is for</h3><select class="field" id="myPlat" style="max-width:320px"><option value="">Pick a platform</option>${d.plats.map(p=>`<option${p===d.myPlat?' selected':''}>${esc(p)}</option>`).join('')}</select></div>`:''}
-   ${gal.length>1?`<div><h3>${G?'Screenshots':'Poster gallery'}</h3><p class="note" style="margin:0 0 8px">${d.pinned?'This poster is pinned to the shelf.':'The shelf shows a different one of these each time you open the app. Tap one to pin it.'}</p>
+   ${onShelf?'':`<div class="addbar"><p><b>Is this one yours?</b></p><div class="acts"><button class="b2" data-pick="${esc(d.id)}">I have it</button><button class="b1" data-pick="${esc(d.id)}" data-own="0" data-watched="1">${G?'Played it':'Watched it'}, don't own it</button><button class="b3" data-pick="${esc(d.id)}" data-own="0">Want it</button></div></div>`}
+   ${(d.cast||[]).length?`<div><h3>Cast</h3><div class="castrow">${d.cast.map(c=>`<div class="person"><div class="face" style="${img(c.profile,'w185')?`background-image:url('${esc(img(c.profile,'w185'))}')`:''}"></div><b>${esc(c.name)}</b><span>${esc(c.character)}</span></div>`).join('')}</div></div>`:''}
+   ${awardsHTML(d)}
+   ${triviaHTML(d)}
+   ${!onShelf&&(d.trailer||d.clip)?`<div class="acts">${d.trailer?`<button class="b1" data-trailer="${esc(d.trailer)}">▶ Watch trailer</button>`:''}${d.clip?`<button class="b1" data-clip="1">▶ Watch trailer</button>`:''}${G?'':`<a class="imdb" href="${esc(imdb)}" target="_blank" rel="noopener">Open on IMDb</a>`}</div>`:''}
+   ${onShelf&&G&&(d.plats||[]).length?`<div><h3>My copy is for</h3><select class="field" id="myPlat" style="max-width:320px"><option value="">Pick a platform</option>${d.plats.map(p=>`<option${p===d.myPlat?' selected':''}>${esc(p)}</option>`).join('')}</select></div>`:''}
+   ${onShelf&&gal.length>1?`<div><h3>${G?'Screenshots':'Poster gallery'}</h3><p class="note" style="margin:0 0 8px">${d.pinned?'This poster is pinned to the shelf.':'The shelf shows a different one of these each time you open the app. Tap one to pin it.'}</p>
    <div class="castrow">${gal.map(p=>`<button class="gal${p===cur?' on':''}" data-poster="${esc(p)}" aria-label="Use this poster"><img alt="" loading="lazy" src="${esc(img(p,'w154'))}"></button>`).join('')}</div>
    ${d.pinned?'<button class="b3" id="tShuffle" style="min-height:36px;margin-top:8px">Let it shuffle again</button>':''}</div>`:''}
-   ${(d.cast||[]).length?`<div><h3>Cast</h3><div class="castrow">${d.cast.map(c=>`<div class="person"><div class="face" style="${img(c.profile,'w185')?`background-image:url('${esc(img(c.profile,'w185'))}')`:''}"></div><b>${esc(c.name)}</b><span>${esc(c.character)}</span></div>`).join('')}</div></div>`:''}
-   <div><h3>Trivia</h3>${(d.trivia||[]).length?`<ul class="trivia">${d.trivia.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="note">No trivia found for this one yet.</p>'}
-   <p class="note">${d.wiki&&d.wiki.startsWith('https://')?`From <a href="${esc(d.wiki)}" target="_blank" rel="noopener">Wikipedia</a>. `:''}<button class="b3" id="tTriv" style="min-height:36px;margin-top:6px">Refresh trivia</button></p></div>
-   <div><h3>My rating</h3>
+   ${onShelf?`<div><h3>My rating</h3>
     <div class="stars" role="radiogroup" aria-label="My rating">${[1,2,3,4,5].map(n=>`<button class="star-b${(d.stars||0)>=n?' on':''}" data-stars="${n}" role="radio" aria-checked="${d.stars===n}" aria-label="${n} star${n>1?'s':''}">★</button>`).join('')}${d.stars?'<button class="clearstars" data-stars="0">Clear</button>':''}</div>
     <textarea id="review" placeholder="${G?'What did you think? Best level, favorite moment…':'What did you think? Favorite scene, best line…'}" style="margin-top:10px">${esc(d.review||'')}</textarea></div>
    <div><h3>Notes</h3><textarea id="notes" placeholder="Who lent it, which edition…">${esc(d.notes||'')}</textarea></div>
@@ -761,10 +828,11 @@ function openDetail(id){
     ${G?(d.slug&&/^[\w-]+$/.test(d.slug)?`<a class="imdb" href="https://rawg.io/games/${esc(d.slug)}" target="_blank" rel="noopener">Open on RAWG</a>`:''):`<a class="imdb" href="${esc(imdb)}" target="_blank" rel="noopener">Open on IMDb</a>`}
     <button class="b3" id="tDel">Remove from shelf</button>
    </div>
-   ${d.upc?`<p class="note">Barcode ${esc(d.upc)}</p>`:''}
+   ${d.upc?`<p class="note">Barcode ${esc(d.upc)}</p>`:''}`:''}
   </div>`;
   openSheet();
   ensureTrailer(d);
+  ensureExtras(d);
 }
 
 /* ---------- settings & backup ---------- */
@@ -818,7 +886,7 @@ setMode(addMode==='game'&&(!get(LSG)||!gamesOn())?'movie':addMode);
 applyName();applyGames();
 $('#kindF').addEventListener('change',e=>{st.kind=e.target.value;render()});
 function showView(v){
-  ['shelf','add','discover'].forEach(k=>{$('#view'+k[0].toUpperCase()+k.slice(1)).hidden=k!==v});
+  ['shelf','add'].forEach(k=>{$('#view'+k[0].toUpperCase()+k.slice(1)).hidden=k!==v});
   document.querySelectorAll('.tabbar [data-view]').forEach(b=>{if(b.dataset.view===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   window.scrollTo({top:0});
 }
@@ -864,15 +932,16 @@ $('#sheet').addEventListener('click',async e=>{
     const blob=new Blob([JSON.stringify({app:'dvdshelf',v:1,items},null,1)],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dvd-emporium-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return;
   }
-  const d=items.find(x=>x.id===openId);if(!d)return;
+  const d=getItem(openId);if(!d)return;
   const gp=t.closest('[data-poster]');
   if(gp){d.pinned=gp.dataset.poster;shuffled[d.id]=d.pinned;save();render();openDetail(d.id);return}
   if(t.id==='tShuffle'){delete d.pinned;delete shuffled[d.id];save();render();openDetail(d.id);return}
+  if(!items.includes(d))return;
   const sb=t.closest('[data-stars]');if(sb){const n=Number(sb.dataset.stars);d.stars=n||undefined;d.ratedAt=Date.now();if(n&&!d.watched)d.watched=true;save();render();openDetail(d.id);status(n?`Rated ${d.title} ${n} star${n>1?'s':''}.`:'Rating cleared.');return}
   if(t.id==='tWatch'){d.watched=!d.watched;save();render();openDetail(d.id)}
   if(t.id==='tHave'){d.own=!owns(d);save();render();openDetail(d.id);status(d.own?`${d.title} is in the collection.`:`${d.title} moved to don't have yet.`)}
   if(t.id==='tFav'){d.fav=!d.fav;save();render();openDetail(d.id)}
-  if(t.id==='tTriv'){t.textContent='Looking…';try{const tv=await trivia(d);d.trivia=tv.facts;d.wiki=tv.wiki;save()}catch(err){}openDetail(d.id)}
+  if(t.id==='tTriv'){t.textContent='Looking…';try{const tv=await trivia(d);d.trivia=tv.facts;d.wiki=tv.wiki;d.triviaAt=Date.now();if(items.includes(d))save()}catch(err){}const el=$('#trivSec');if(el)el.outerHTML=triviaHTML(d)}
   if(t.id==='tDel'){
     if(t.dataset.sure){items=items.filter(x=>x.id!==d.id);save();render();startMarquee();closeSheet();status(`Removed ${d.title}.`)}
     else{t.dataset.sure='1';t.textContent='Tap again to remove'}
@@ -1004,6 +1073,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 let trend=[];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 async function loadDiscover(){
+  $('#discoverEmpty').hidden=!!get(LSK);
   if(!get(LSK))return;
   try{
     const [mv,pp]=await Promise.all([tmdb('/trending/movie/week',{page:1+Math.floor(Math.random()*2)}),tmdb('/trending/person/week')]);
@@ -1012,21 +1082,11 @@ async function loadDiscover(){
     $('#trendRow').innerHTML=trend.map(r=>`<button class="tcard" data-prev="${esc(r.id)}"><div class="cover"><img alt="" loading="lazy" src="${esc(img(r.poster_path,'w185'))}">${items.some(x=>x.id===String(r.id))?'<span class="onshelf">On your shelf</span>':''}</div><b>${esc(r.title)}</b><span>${esc((r.release_date||'').slice(0,4))}</span></button>`).join('');
     $('#starRow').innerHTML=stars.map(p=>`<button class="star" data-star="${esc(p.id)}"><div class="face" style="background-image:url('${esc(img(p.profile_path,'w185'))}')"></div><b>${esc(p.name)}</b><span>${esc((p.known_for||[]).map(k=>k.title||k.name).filter(Boolean).slice(0,2).join(', '))}</span></button>`).join('');
     window._stars=stars;
-    $('#discover').hidden=!trend.length&&!stars.length;$('#discoverEmpty').hidden=!$('#discover').hidden;
+    $('#discover').hidden=!trend.length&&!stars.length;
     startMarquee();
   }catch(e){}
 }
-async function openPreview(id){
-  let r=trend.find(x=>String(x.id)===String(id));
-  try{if(!r)r=await tmdb('/movie/'+id)}catch(e){return}
-  const bd=img(r.backdrop_path,'w1280'),on=items.some(x=>x.id===String(r.id));
-  $('#panel').innerHTML=`<button class="close" data-x>Close</button>
-  <div class="hero" style="${bd?`background-image:url('${esc(bd)}')`:''}"><div class="hgrid"><div class="cover">${img(r.poster_path,'w342')?`<img alt="" src="${esc(img(r.poster_path,'w342'))}">`:''}</div><div>
-  <h2>${esc(r.title)}</h2><div class="meta">${[(r.release_date||'').slice(0,4),r.vote_average?('TMDB '+Math.round(r.vote_average*10)/10+'/10'):''].filter(Boolean).map(m=>`<span>${esc(m)}</span>`).join('')}</div>
-  <p>${esc(r.overview||'')}</p>
-  <div class="acts">${on?`<button class="b2" data-open="${esc(r.id)}">Open on my shelf</button>`:`<button class="b2" data-pick="${esc(r.id)}">I have it</button><button class="b1" data-pick="${esc(r.id)}" data-own="0" data-watched="1">Watched it, don't own it</button><button class="b3" data-pick="${esc(r.id)}" data-own="0" style="border-color:#f6f1ea;color:#f6f1ea">Want it</button>`}</div></div></div></div>`;
-  $('#panel').dataset.upc='';openSheet();
-}
+async function openPreview(id){return openPage(id)}
 async function openStar(id){
   const p=(window._stars||[]).find(x=>String(x.id)===String(id));if(!p)return;
   busyStart('Finding '+p.name+' movies…');
@@ -1037,6 +1097,7 @@ async function openStar(id){
   }catch(e){}finally{busyEnd()}
 }
 $('#topTen').addEventListener('click',e=>{const b=e.target.closest('[data-mine]');if(b)openDetail(b.dataset.mine)});
+$('#keyCardBtn').addEventListener('click',()=>openSettings());
 $('#discover').addEventListener('click',e=>{
   const t=e.target.closest('[data-prev]');if(t)return openPreview(t.dataset.prev);
   const s=e.target.closest('[data-star]');if(s)return openStar(s.dataset.star);
@@ -1073,7 +1134,7 @@ function tourSteps(){
     <div><b class="dot" style="background:var(--clay)"></b><span><b>Movie night</b> (the button above your shelf). Pick a mood and how much time you have, then spin for tonight's movie.</span></div>
     <div><b class="dot" style="background:var(--sage)"></b><span><b>Trailers</b> play right on a movie's page.</span></div>
     <div><b class="dot" style="background:var(--mustard)"></b><span><b>Posters change</b> every visit. Find one you love in a movie's <b>Poster gallery</b> and tap it to pin it.</span></div>
-    <div><b class="dot" style="background:var(--forest)"></b><span>The <b>Discover</b> tab has what's trending and the stars of the week. Tap one to add it as <b>I have it</b>, <b>Watched it</b> or <b>Want it</b>.</span></div></div>`});
+    <div><b class="dot" style="background:var(--forest)"></b><span>Below your shelf you'll find what's trending and the stars of the week. Tap one to add it as <b>I have it</b>, <b>Watched it</b> or <b>Want it</b>.</span></div></div>`});
   steps.push({t:"Keep your shelf safe",b:`<p>Your collection is saved on this phone. Every so often, open <b>Settings</b> and tap <b>Export backup</b>. Settings is also where you can turn on cataloging for <b>video games</b>. If you ever switch phones, <b>Import backup</b> brings everything back.</p><p>That's it. Enjoy your Emporium!</p>`});
   return steps;
 }
