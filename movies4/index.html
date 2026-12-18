@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movies 4 catalog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121214);--ink:light-dark(#16161a,#ececef);--mut:light-dark(#62626c,#9d9da8);--line:light-dark(#e6e4e8,#2a2a30);--red:#8e1328;--redd:light-dark(#8e1328,#5c0c1a);--acc:light-dark(#1f5fd6,#6aa1ff);--card:light-dark(#f6f5f7,#1b1b1f)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a{color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{background:var(--redd);color:#fff;padding:22px 16px 18px}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font:600 clamp(32px,7vw,48px)/1.05 Oswald,sans-serif;margin:0}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:10px;font-size:15px;opacity:.92}
+.stats b{font:600 22px/1 Oswald,sans-serif;display:block}
+.bar{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+#q{flex:1 1 220px;height:46px;border-radius:10px;border:0;padding:0 14px;font-size:16px;background:#fff;color:#16161a}
+.hb{height:46px;padding:0 14px;border-radius:10px;border:1px solid #ffffff55;background:#ffffff1a;color:#fff;font-weight:600}
+main{padding:12px 16px 60px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px}
+.chip{flex:none;height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--line);background:var(--card);font-size:14px}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.crumbs{display:flex;flex-wrap:wrap;gap:2px;align-items:center;font-size:14px;color:var(--mut);margin:4px 0 8px}
+.crumbs button{border:0;background:none;padding:6px 4px;color:var(--acc);font-weight:500}
+.msg{font-size:14px;color:var(--mut);margin:6px 0}
+ul{list-style:none;margin:0;padding:0}
+li button.row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer}
+li button.row:focus-visible{outline:2px solid var(--acc)}
+.ic{width:40px;height:40px;border-radius:6px;display:grid;place-items:center;font:600 10px/1 Inter;color:#fff;overflow:hidden}
+.ic.po{height:60px;background:var(--card)!important}
+.ic img{width:100%;height:100%;object-fit:cover;display:block}
+.nm{overflow-wrap:anywhere;font-weight:500}
+.sub{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.sz{font-size:13px;color:var(--mut);text-align:end;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 7px;margin:2px 4px 0 0;color:var(--ink)}
+.more{margin:14px auto;display:block;height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px}
+.grid button{all:unset;cursor:pointer;display:block}
+.grid .pc{aspect-ratio:2/3;border-radius:8px;background:var(--card);overflow:hidden;display:grid;place-items:center;font-size:12px;color:var(--mut);text-align:center;padding:4px}
+.grid .pc img{width:100%;height:100%;object-fit:cover}
+.grid .gt{font-size:13px;font-weight:500;margin-top:4px;overflow-wrap:anywhere;line-height:1.3}
+.start{max-width:560px;margin:30px auto;text-align:center}
+.start h2{font:600 28px/1.1 Oswald,sans-serif}
+.ov{position:fixed;inset:0;background:#0008;display:flex;align-items:flex-end;justify-content:center;z-index:9}
+.ov[hidden]{display:none}
+.sheet{background:var(--bg);width:100%;max-width:680px;max-height:90vh;overflow:auto;border-radius:16px 16px 0 0;padding:18px 16px 26px}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:16px}}
+.sheet h2{font:600 26px/1.15 Oswald,sans-serif;margin:0 0 4px;overflow-wrap:anywhere}
+.sheet h3{font:600 18px/1.2 Oswald,sans-serif;margin:18px 0 6px}
+.sheet label{display:block;font-size:14px;font-weight:600;margin:14px 0 4px}
+.sheet textarea,.sheet input[type=text],.sheet input[type=password],.sheet input[type=search]{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--card);font-size:16px}
+.sheet textarea{min-height:90px;resize:vertical}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btn{height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.w{background:var(--red);border-color:var(--red);color:#fff}
+.kv{font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.exl li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.hero{margin:-18px -16px 12px;aspect-ratio:16/7;background:var(--card) center/cover no-repeat;border-radius:16px 16px 0 0}
+.mv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;align-items:start}
+.mv img{width:110px;border-radius:8px;display:block}
+.facts{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.facts li{background:var(--card);border-left:4px solid var(--red);border-radius:8px;padding:8px 12px;font-size:15px}
+.cast{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}
+.cast div{flex:none;width:76px;font-size:12px;text-align:center;line-height:1.25}
+.cast img,.cast span.ph{width:76px;height:96px;object-fit:cover;border-radius:8px;display:block;background:var(--card);margin-bottom:3px}
+.matches button{all:unset;cursor:pointer;display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);width:100%}
+.matches img{width:46px;height:69px;object-fit:cover;border-radius:4px;background:var(--card)}
+footer{font-size:12px;color:var(--mut);text-align:center;padding:20px 16px 40px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Movies 4</h1>
+<div class="stats" id="stats"><span>Loading…</span></div>
+<div class="bar">
+<input id="q" type="search" placeholder="Search names, notes, #tags" autocomplete="off">
+<button class="hb" id="syncBtn">Sync a folder</button>
+<button class="hb" id="menuBtn">More</button>
+</div>
+</div></header>
+<main class="wrap">
+<div class="chips" id="chips"></div>
+<div class="crumbs" id="crumbs"></div>
+<div class="msg" id="msg"></div>
+<div id="view"></div>
+<button class="more" id="more" hidden>Show more</button>
+</main>
+<footer>Posters and movie details from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. Tidbits from <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA). Your catalog, notes and hidden folders are saved in this browser only.</footer>
+<div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<input type="file" id="pick" webkitdirectory multiple hidden>
+<input type="file" id="loadFile" accept=".json,application/json" hidden>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=b=>{if(!b)return'';const u=['B','KB','MB','GB','TB'];let i=0;while(b>=1024&&i<4){b/=1024;i++}return(i?b.toFixed(b<10?1:0):b)+' '+u[i]};
+const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const KINDS={video:['mkv','mp4','avi','mov','m4v','wmv','mpg','mpeg','ts','webm','flv','vob','iso','divx','m2ts'],audio:['mp3','flac','wav','aac','m4a','ogg','aif','aiff','wma','opus'],image:['jpg','jpeg','png','gif','bmp','tif','tiff','webp','psd','heic'],doc:['pdf','doc','docx','txt','rtf','srt','sub','idx','nfo','xls','xlsx','ppt','pptx','md','cue','log']};
+const KC={video:'#c4223f',audio:'#7a3fd1',image:'#1f8a5b',doc:'#3a6fd8',other:'#6b6b75',dir:'#d39a12'};
+const ext=n=>n.includes('.')?n.split('.').pop().toLowerCase():'';
+const kind=n=>{const e=ext(n);for(const k in KINDS)if(KINDS[k].includes(e))return k;return'other'};
+const IMG='https://image.tmdb.org/t/p/';
+
+/* ---------- storage (IndexedDB) ---------- */
+let idb;
+const idbOpen=()=>new Promise((res,rej)=>{const r=indexedDB.open('movies4',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const kget=k=>new Promise(res=>{try{const r=idb.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>res(undefined)}catch(e){res(undefined)}});
+const kset=(k,v)=>new Promise(res=>{try{const t=idb.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>res(false)}catch(e){res(false)}});
+const LSK='dvdshelf.tmdbkey';
+const getKey=()=>{try{return(localStorage.getItem(LSK)||'').trim()}catch(e){return''}};
+
+/* ---------- state ---------- */
+let base=[],base_date='',syncs={},notes={},excluded=[],meta={},fixes={};
+let M=new Map(),KIDS=new Map(),cwd='',q='',chip='all',limit=300,grid=false;
+
+const under=(p,root)=>root===''||p===root||p.startsWith(root+'/');
+const isEx=p=>excluded.some(x=>under(p,x));
+const isMovieFile=o=>o.t==='f'&&kind(o.n)==='video'&&!/^(Dropbox|SteamLibrary)(\/|$)/.test(o.p);
+
+function build(){
+  const roots=Object.keys(syncs);
+  const rows=roots.length?base.filter(r=>!roots.some(root=>under(r[0],root))):base.slice();
+  for(const root of roots)for(const it of syncs[root].items)rows.push(it);
+  M=new Map();KIDS=new Map();
+  const add=(p,t,sz,d,c)=>{
+    if(M.has(p))return;
+    const i=p.lastIndexOf('/');const par=i<0?'':p.slice(0,i);
+    M.set(p,{p,n:p.slice(i+1),t,sz,d,c,par,fc:0,tb:0});
+    if(!KIDS.has(par))KIDS.set(par,[]);KIDS.get(par).push(p);
+    if(par&&!M.has(par))add(par,'d',0,'',0);
+  };
+  rows.forEach(r=>add(r[0],r[1],r[2]||0,r[3]||'',r[4]||0));
+  totals();
+}
+function totals(){
+  for(const o of M.values()){o.fc=0;o.tb=0}
+  let f=0,b=0,dirs=0,mv=0;
+  for(const o of M.values()){
+    if(isEx(o.p))continue;
+    let cf=0,cb=0;
+    if(o.t==='f'){cf=1;cb=o.sz;if(isMovieFile(o))mv++}else{dirs++;if(o.c>0){cf=o.c;cb=o.sz}}
+    f+=cf;b+=cb;
+    if(!cf)continue;
+    if(o.t==='d'){o.fc+=cf;o.tb+=cb}
+    let par=o.par;while(par){const P=M.get(par);P.fc+=cf;P.tb+=cb;par=P.par}
+  }
+  const last=Object.values(syncs).map(s=>s.date).sort().pop()||base_date;
+  $('stats').innerHTML=`<span><b>${mv.toLocaleString()}</b>videos</span><span><b>${f.toLocaleString()}</b>files</span><span><b>${dirs.toLocaleString()}</b>folders</span><span><b>${fmt(b)}</b>catalogued</span><span><b>${esc(last)}</b>last updated</span>`;
+}
+
+/* ---------- movie name parsing ---------- */
+const JUNK=/\b(2160p|1080p|1080i|720p|576p|480p|4k|uhd|hdr|blu-?ray|brrip|bdrip|bd|dvdrip|dvdscr|dvd|r5|webrip|web-?dl|web|hdtv|hdrip|tvrip|x264|x265|h ?264|h ?265|hevc|xvid|divx|aac\d*|ac3|dd5|dts|mp3|unrated|extended|directors? cut|theatrical|remastered|proper|repack|limited|internal|eng|english|subs?|hd|sd|yify|yts|rarbg|imax|criterion)\b/i;
+function cleanT(s){
+  s=s.replace(/[._]+/g,' ').replace(/\[[^\]]*\]/g,' ').replace(/\{[^}]*\}/g,' ');
+  const j=s.search(JUNK);if(j>0)s=s.slice(0,j);
+  s=s.replace(/\([^)]*\)/g,' ').replace(/\s+-\s*\S*$/,'').replace(/[-–:\s]+$/,'').replace(/^[-–\s]+/,'').replace(/\s+/g,' ').trim();
+  return s;
+}
+function parseName(o){
+  let s=o.n.replace(/\.[^.]+$/,'');
+  let tv=s.match(/^(.*?)[ ._\-\[]*[Ss](\d{1,2})[ ._-]?[Ee](\d{1,3})/)||s.match(/^(.*?)[ ._-]+(\d{1,2})x(\d{2})\b/);
+  if(tv){
+    let t=cleanT(tv[1]);
+    if(!t){const segs=o.par.split('/');t=cleanT(segs.filter(x=>!/^(season|series|s)\s*\d+$/i.test(x)&&!/^tv shows$/i.test(x)).pop()||'')}
+    return{kind:'tv',t,y:''};
+  }
+  const segs=o.par.split('/');
+  const ly=s.match(/^((?:19|20)\d{2})\s*-\s*(.+)$/);
+  if(ly)return{kind:'movie',t:cleanT(ly[2]),y:ly[1]};
+  const SEASON=/\b(season|series \d|volume|vol\.? ?\d|dis[ck] ?\d|s\d+ ?d\d+|episodes?)\b|^video_ts$/i;
+  const epFile=/^(s\d+\s*-\s*\d+|\d+e\d+|episode\s*\d+|season\s*\d+)/i.test(s);
+  if(/^tv shows\//i.test(o.p)&&segs.length>1)return{kind:'tv',t:cleanT(segs[1].replace(/complete.*$/i,'')),y:''};
+  if(epFile||segs.some(x=>SEASON.test(x))){
+    for(let i=segs.length-1;i>=0;i--){
+      if(SEASON.test(segs[i])){const c=cleanT(segs[i].replace(/\b(season|series \d|volume|vol|dis[ck]|s\d+ ?d\d+|episodes?).*$/i,'').replace(/^video_ts$/i,'').replace(/^\d+$/,''));if(c)return{kind:'tv',t:c,y:''};continue}
+      if(/^(animated series|tv shows?|shorts|movies|.*collection)$/i.test(segs[i]))break;
+      return{kind:'tv',t:cleanT(segs[i]),y:''};
+    }
+  }
+  s=s.replace(/^\d{1,3}\s*[-.]\s+/,'').replace(/^\d{1,2}-(?=[A-Za-z])/,'');
+  const ym=s.match(/(?:^|[\s.(\[_-])((?:19[2-9]|20[0-3])\d)(?=$|[\s.)\]_-])/);
+  let y='',t;
+  if(ym&&ym.index>0){y=ym[1];t=cleanT(s.slice(0,ym.index))}else t=cleanT(s);
+  if(!t)t=cleanT(s);
+  return{kind:'movie',t,y};
+}
+const mkey=o=>{const f=fixes[o.p];if(f)return'id:'+f.kind+':'+f.id;const r=parseName(o);return r.kind+'|'+r.t.toLowerCase()+'|'+r.y};
+
+/* ---------- TMDB ---------- */
+async function tmdb(path,params={}){
+  const key=getKey();if(!key)throw new Error('nokey');
+  const u=new URL('https://api.themoviedb.org/3'+path);
+  for(const[k,v]of Object.entries(params))if(v!==''&&v!=null)u.searchParams.set(k,v);
+  const h={accept:'application/json'};
+  if(key.startsWith('eyJ'))h.Authorization='Bearer '+key;else u.searchParams.set('api_key',key);
+  const r=await fetch(u,{headers:h});
+  if(r.status===401)throw new Error('badkey');
+  if(r.status===429){await new Promise(z=>setTimeout(z,1500));return tmdb(path,params)}
+  if(!r.ok)throw new Error('TMDB '+r.status);
+  return r.json();
+}
+const slim=(x,k)=>({id:x.id,kind:k,t:x.title||x.name||'',y:(x.release_date||x.first_air_date||'').slice(0,4),po:x.poster_path||'',bd:x.backdrop_path||'',ov:x.overview||'',v:x.vote_average||0});
+async function lookup(o){
+  const k=mkey(o);
+  if(k in meta)return meta[k];
+  const f=fixes[o.p];let res=null;
+  if(f){const d=await tmdb(`/${f.kind}/${f.id}`);res=slim(d,f.kind)}
+  else{
+    const r=parseName(o);
+    if(r.t){
+      if(r.kind==='tv'){const j=await tmdb('/search/tv',{query:r.t});if(j.results?.[0])res=slim(j.results[0],'tv')}
+      else{
+        let j=await tmdb('/search/movie',{query:r.t,year:r.y});
+        if(!j.results?.length&&r.y)j=await tmdb('/search/movie',{query:r.t});
+        if(j.results?.[0])res=slim(j.results[0],'movie');
+      }
+    }
+  }
+  meta[k]=res;saveMeta();
+  return res;
+}
+let mt;const saveMeta=()=>{clearTimeout(mt);mt=setTimeout(()=>kset('meta',meta),1500)};
+// queue
+const Q=[];let running=0;let keyProblem='';
+function want(o,el){Q.push([o,el]);pump()}
+function pump(){
+  while(running<4&&Q.length){
+    const [o,el]=Q.shift();
+    if(!el.isConnected)continue;
+    running++;
+    lookup(o).then(m=>paintIcon(el,m)).catch(e=>{if(e.message==='nokey'||e.message==='badkey'){keyProblem=e.message;showKeyMsg()}}).finally(()=>{running--;pump()});
+  }
+}
+function paintIcon(el,m){
+  if(!m||!m.po){el.dataset.done='1';return}
+  el.innerHTML=`<img alt="" loading="lazy" src="${IMG}w154${esc(m.po)}">`;el.dataset.done='1';
+}
+const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);const o=M.get(e.target.dataset.mp);if(!o)continue;const k=mkey(o);if(k in meta)paintIcon(e.target,meta[k]);else if(getKey())want(o,e.target)}},{rootMargin:'300px'});
+function showKeyMsg(){
+  $('msg').innerHTML=keyProblem==='badkey'?'TMDB didn\'t accept your key. <button class="btn" id="keyFix">Fix key</button>':'Add your free TMDB key to see posters and movie details. <button class="btn" id="keyFix">Add key</button>';
+}
+
+/* ---------- Wikipedia tidbits ---------- */
+async function wikiTitle(m,imdb){
+  if(imdb){
+    try{
+      const qq=`SELECT ?a WHERE{?i wdt:P345 "${imdb.replace(/[^\w]/g,'')}". ?a schema:about ?i; schema:isPartOf <https://en.wikipedia.org/>.}`;
+      const r=await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(qq));
+      const j=await r.json();const a=j.results?.bindings?.[0]?.a?.value;
+      if(a)return decodeURIComponent(a.split('/wiki/')[1]).replace(/_/g,' ');
+    }catch(e){}
+  }
+  const r=await fetch('https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch='+encodeURIComponent(m.t+' '+m.y+(m.kind==='tv'?' TV series':' film')));
+  const j=await r.json();return j.query?.search?.[0]?.title||'';
+}
+async function tidbits(m,imdb){
+  const t=await wikiTitle(m,imdb);if(!t)return{facts:[],wiki:''};
+  const r=await fetch('https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&redirects=1&format=json&origin=*&titles='+encodeURIComponent(t));
+  const j=await r.json();const page=Object.values(j.query?.pages||{})[0];const text=page?.extract||'';
+  const parts=text.split(/\n={2,4}\s*(.+?)\s*={2,4}\n/);
+  const wantH=/production|development|writing|pre-production|casting|filming|principal photography|music|soundtrack|visual effects|design|costume|box office|release|legacy|influence|accolades/i;
+  const skip=/plot|synopsis|cast$|references|external|notes|see also|further reading|bibliography/i;
+  const hook=/originally|inspired|improvis|actually|real-life|first|only|record|budget|million|cameo|turned down|declined|almost|initially|reportedly|based on|shot in|filmed|rewrote|auditioned|nominated|won |oscar|academy award|years|days/i;
+  let pool=[];
+  for(let i=1;i<parts.length;i+=2){
+    const head=parts[i],body=parts[i+1]||'';
+    if(skip.test(head)||!wantH.test(head))continue;
+    body.split(/(?<=[.!?])\s+(?=[A-Z"“])/).forEach(s=>{
+      s=s.replace(/\s+/g,' ').trim();
+      if(s.length<60||s.length>260||/^(It|This|He|She|They|These|Those|His|Her|Their|However|In addition|Also)\b/.test(s))return;
+      let sc=0;if(/\d/.test(s))sc+=2;if(hook.test(s))sc+=2;if(s.includes(m.t))sc+=1;
+      pool.push({s,sc,head});
+    });
+  }
+  pool.sort((a,b)=>b.sc-a.sc);
+  const out=[],used={};
+  for(const p of pool){if(out.length>=6)break;if((used[p.head]||0)>=2)continue;used[p.head]=(used[p.head]||0)+1;out.push(p.s)}
+  return{facts:out,wiki:'https://en.wikipedia.org/wiki/'+encodeURIComponent(t.replace(/ /g,'_'))};
+}
+
+/* ---------- list rendering ---------- */
+function iconHTML(o){
+  if(isMovieFile(o)){
+    const m=meta[mkey(o)];
+    if(m&&m.po)return`<span class="ic po"><img alt="" loading="lazy" src="${IMG}w154${esc(m.po)}"></span>`;
+    return`<span class="ic po" data-mp="${esc(o.p)}" style="background:${KC.video}"><span style="color:#fff;font:600 10px Inter">${esc(ext(o.n).toUpperCase())}</span></span>`;
+  }
+  const k=o.t==='d'?'dir':kind(o.n);
+  const lab=o.t==='d'?'DIR':(ext(o.n).slice(0,4).toUpperCase()||'FILE');
+  return`<span class="ic" style="background:${KC[k]}">${esc(lab)}</span>`;
+}
+function rowHTML(o,showPath){
+  const N=notes[o.p];
+  const m=isMovieFile(o)?meta[mkey(o)]:null;
+  let sub=[];
+  if(m)sub.push(esc(m.t+(m.y?' ('+m.y+')':'')));
+  if(showPath&&o.par)sub.push(esc(o.par));
+  if(o.t==='d')sub.push(o.c<0?'Not fully scanned':(o.fc.toLocaleString()+' files'+(o.c>0?' (summary)':'')));
+  if(o.d&&!m)sub.push(esc(o.d));
+  if(N&&N.note)sub.push('📝 '+esc(N.note.slice(0,80)));
+  const tags=N&&N.tags?N.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join(''):'';
+  return `<li><button class="row" data-p="${esc(o.p)}">${iconHTML(o)}<span><span class="nm">${esc(o.n)}</span><div class="sub">${sub.join(' · ')}</div>${tags}</span><span class="sz">${fmt(o.t==='d'?o.tb:o.sz)}</span></button></li>`;
+}
+function gridHTML(o){
+  const m=meta[mkey(o)];
+  const pc=m&&m.po?`<img alt="" loading="lazy" src="${IMG}w342${esc(m.po)}">`:esc(parseName(o).t||o.n);
+  return`<button data-p="${esc(o.p)}"><div class="pc" ${m?'':`data-mp="${esc(o.p)}"`}>${pc}</div><div class="gt">${esc(m?m.t:parseName(o).t||o.n)}</div></button>`;
+}
+function current(){
+  const searching=q||chip!=='all';
+  let list;
+  if(searching){
+    const ql=q.toLowerCase().trim();const tagq=ql.startsWith('#')?ql.slice(1):null;
+    list=[];
+    for(const o of M.values()){
+      if(isEx(o.p))continue;
+      if(chip==='noted'){if(!notes[o.p])continue}
+      else if(chip==='movies'){if(!isMovieFile(o))continue}
+      else if(chip!=='all'&&(o.t!=='f'||kind(o.n)!==chip))continue;
+      if(ql){
+        const N=notes[o.p];
+        if(tagq!==null){if(!N||!N.tags||!N.tags.some(t=>t.toLowerCase().includes(tagq)))continue}
+        else{
+          const m=isMovieFile(o)?meta[mkey(o)]:null;
+          if(!o.n.toLowerCase().includes(ql)&&!(N&&(N.note||'').toLowerCase().includes(ql))&&!(m&&m.t.toLowerCase().includes(ql)))continue;
+        }
+      }
+      list.push(o);
+    }
+    list.sort((a,b)=>a.n.localeCompare(b.n));
+  }else{
+    list=(KIDS.get(cwd)||[]).map(p=>M.get(p)).filter(o=>!isEx(o.p));
+    list.sort((a,b)=>(a.t===b.t?0:a.t==='d'?-1:1)||a.n.localeCompare(b.n,undefined,{numeric:true}));
+  }
+  return{searching,list};
+}
+function render(){
+  const chips=[['all','All'],['movies','Movies & TV'],['audio','Audio'],['image','Images'],['doc','Docs'],['noted','Has notes']];
+  $('chips').innerHTML=chips.map(([k,l])=>`<button class="chip" data-k="${k}" aria-pressed="${chip===k}">${l}</button>`).join('')+`<button class="chip" id="gridBtn" aria-pressed="${grid}">Poster view</button>`;
+  const {searching,list}=current();
+  if(searching){$('crumbs').innerHTML='';$('msg').textContent=list.length.toLocaleString()+' matches'}
+  else{
+    const parts=cwd?cwd.split('/'):[];
+    $('crumbs').innerHTML=`<button data-c="">Movies 4</button>`+parts.map((p,i)=>`/<button data-c="${esc(parts.slice(0,i+1).join('/'))}">${esc(p)}</button>`).join('');
+    const o=M.get(cwd);
+    $('msg').textContent=o&&o.c<0?'This folder was too large to scan in full. Use Sync a folder to scan it from the drive.':(list.length?'':'Empty folder');
+  }
+  if(keyProblem||!getKey())showKeyMsg();
+  const shown=list.slice(0,limit);
+  if(grid){
+    const dirs=shown.filter(o=>o.t==='d'),mv=shown.filter(isMovieFile);
+    $('view').innerHTML=(dirs.length?`<ul>${dirs.map(o=>rowHTML(o,searching)).join('')}</ul><div style="height:14px"></div>`:'')+`<div class="grid">${mv.map(gridHTML).join('')}</div>`+(mv.length||dirs.length?'':'<p class="msg">No movies here.</p>');
+  }else $('view').innerHTML=`<ul>${shown.map(o=>rowHTML(o,searching)).join('')}</ul>`;
+  $('more').hidden=list.length<=limit;
+  $('view').querySelectorAll('[data-mp]').forEach(el=>io.observe(el));
+}
+
+/* ---------- sheets ---------- */
+function open(html){$('sheet').innerHTML=html;$('ov').hidden=false;$('sheet').scrollTop=0}
+function close(){$('ov').hidden=true}
+$('ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.closest('[data-close]'))close()});
+addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
+function notesBlock(o){
+  const N=notes[o.p]||{};
+  return`<label for="nt">Notes</label><textarea id="nt" placeholder="Anything you want to remember">${esc(N.note||'')}</textarea>
+  <label for="tg">Tags, separated by commas</label><input id="tg" type="text" value="${esc((N.tags||[]).join(', '))}" placeholder="watched, favorite, needs subtitles">
+  <div class="kv" id="sv">Saves automatically on this device</div>`;
+}
+function bindNotes(p){
+  let t;const save=()=>{clearTimeout(t);$('sv').textContent='Saving…';t=setTimeout(()=>{
+    const note=$('nt').value,tags=$('tg').value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean);
+    if(!note.trim()&&!tags.length)delete notes[p];else notes[p]={note,tags};
+    kset('notes',notes).then(ok=>{if($('sv'))$('sv').textContent=ok?'Saved':'Could not save'});render();
+  },500)};
+  $('nt').addEventListener('input',save);$('tg').addEventListener('input',save);
+}
+async function detail(p){
+  const o=M.get(p);if(!o)return;
+  if(!isMovieFile(o)){
+    open(`<h2>${esc(o.n)}</h2><div class="kv">${esc(o.p)}</div>
+    <div class="kv">${o.t==='d'?(o.c<0?'Not fully scanned':o.fc.toLocaleString()+' files · '+fmt(o.tb)):fmt(o.sz)}${o.d?' · modified '+esc(o.d):''}</div>
+    ${notesBlock(o)}
+    <div class="acts">${o.t==='d'?`<button class="btn p" data-go="${esc(p)}">Open folder</button><button class="btn w" data-ex="${esc(p)}">${isEx(p)?'Show this folder':'Hide this folder'}</button>`:''}<button class="btn" data-close>Done</button></div>`);
+    bindNotes(p);return;
+  }
+  const fileLine=`<div class="kv">${esc(o.p)} · ${fmt(o.sz)}</div>`;
+  open(`<h2>${esc(parseName(o).t||o.n)}</h2>${fileLine}<p class="kv">${getKey()?'Looking up…':'Add your TMDB key (More, then TMDB key) to see posters and details.'}</p>${notesBlock(o)}<div class="acts"><button class="btn" data-close>Done</button></div>`);
+  bindNotes(p);
+  if(!getKey())return;
+  let m;try{m=await lookup(o)}catch(e){m=null}
+  if($('ov').hidden)return;
+  if(!m){
+    $('sheet').querySelector('p.kv').innerHTML=`No match found on TMDB. <button class="btn" data-fix="${esc(p)}">Find the right movie</button>`;return;
+  }
+  let d={},tb={facts:[],wiki:''};
+  try{d=await tmdb(`/${m.kind}/${m.id}`,{append_to_response:'credits,external_ids'})}catch(e){}
+  const imdb=d.imdb_id||d.external_ids?.imdb_id||'';
+  const genres=(d.genres||[]).map(g=>g.name).join(', ');
+  const run=d.runtime?d.runtime+' min':(d.number_of_seasons?d.number_of_seasons+' seasons':'');
+  const dir=(d.credits?.crew||[]).filter(c=>c.job==='Director').map(c=>c.name).slice(0,2).join(', ')||(d.created_by||[]).map(c=>c.name).slice(0,2).join(', ');
+  const cast=(d.credits?.cast||[]).slice(0,10);
+  const html=`${m.bd?`<div class="hero" style="background-image:url('${IMG}w780${esc(m.bd)}')"></div>`:''}
+  <div class="mv">${m.po?`<img alt="" src="${IMG}w342${esc(m.po)}">`:'<span></span>'}<div>
+  <h2>${esc(m.t)}${m.y?` <span style="font-weight:500;color:var(--mut)">(${esc(m.y)})</span>`:''}</h2>
+  <div class="kv">${[genres,run,m.v?'★ '+m.v.toFixed(1)+' on TMDB':''].filter(Boolean).map(esc).join(' · ')}</div>
+  ${dir?`<div class="kv">${m.kind==='tv'?'Created by':'Directed by'} ${esc(dir)}</div>`:''}
+  ${d.tagline?`<p style="font-style:italic;margin:8px 0 0">${esc(d.tagline)}</p>`:''}
+  </div></div>
+  <p>${esc(d.overview||m.ov)}</p>
+  ${cast.length?`<h3>Cast</h3><div class="cast">${cast.map(c=>`<div>${c.profile_path?`<img alt="" loading="lazy" src="${IMG}w185${esc(c.profile_path)}">`:'<span class="ph"></span>'}<b>${esc(c.name)}</b><br>${esc(c.character||'')}</div>`).join('')}</div>`:''}
+  <h3>Tidbits</h3><ul class="facts" id="facts"><li>Finding tidbits…</li></ul>
+  ${fileLine}
+  ${notesBlock(o)}
+  <div class="acts"><a class="btn" style="display:inline-grid;place-items:center;text-decoration:none" href="https://www.themoviedb.org/${m.kind}/${m.id}" target="_blank" rel="noopener">TMDB page</a><button class="btn" data-fix="${esc(p)}">Wrong movie?</button><button class="btn" data-close>Done</button></div>`;
+  const keepNote=$('nt').value,keepTag=$('tg').value;
+  $('sheet').innerHTML=html;$('nt').value=keepNote;$('tg').value=keepTag;bindNotes(p);
+  try{tb=await tidbits(m,imdb)}catch(e){}
+  const F=$('facts');if(!F)return;
+  F.innerHTML=tb.facts.length?tb.facts.map(f=>`<li>${esc(f)}</li>`).join('')+(tb.wiki?`<li style="border-color:var(--acc)"><a href="${esc(tb.wiki)}" target="_blank" rel="noopener">Read more on Wikipedia</a></li>`:''):'<li>No tidbits found for this one.</li>';
+}
+function fixPanel(p){
+  const o=M.get(p);const r=parseName(o);
+  open(`<h2>Find the right movie</h2><div class="kv">${esc(o.n)}</div>
+  <form id="fixForm" style="display:flex;gap:8px;margin-top:12px"><input id="fixQ" type="search" value="${esc(r.t+(r.y?' '+r.y:''))}" aria-label="Title"><button class="btn p">Search</button></form>
+  <div style="display:flex;gap:8px;margin-top:8px"><button class="chip" data-fk="movie" aria-pressed="${r.kind!=='tv'}">Movie</button><button class="chip" data-fk="tv" aria-pressed="${r.kind==='tv'}">TV show</button></div>
+  <div class="matches" id="fixRes"></div><div class="acts"><button class="btn" data-close>Cancel</button></div>`);
+  $('sheet').dataset.fk=r.kind==='tv'?'tv':'movie';$('sheet').dataset.fp=p;
+  doFixSearch();
+}
+async function doFixSearch(){
+  const k=$('sheet').dataset.fk;let qq=$('fixQ').value.trim();let y='';
+  const ym=qq.match(/\b(19\d{2}|20\d{2})$/);if(ym&&k==='movie'){y=ym[1];qq=qq.slice(0,ym.index).trim()}
+  $('fixRes').innerHTML='<p class="kv">Searching…</p>';
+  try{
+    const j=await tmdb('/search/'+k,{query:qq,year:y});
+    const rs=(j.results||[]).slice(0,10);
+    $('fixRes').innerHTML=rs.length?rs.map(x=>{const s=slim(x,k);return`<button data-pick="${s.id}"><img alt="" src="${s.po?IMG+'w92'+esc(s.po):''}"><span><b>${esc(s.t)}</b> ${esc(s.y)}<div class="kv">${esc(s.ov.slice(0,110))}</div></span></button>`}).join(''):'<p class="kv">Nothing found. Try a different spelling.</p>';
+  }catch(e){$('fixRes').innerHTML='<p class="kv">Search failed. Check your TMDB key.</p>'}
+}
+function keyPanel(){
+  open(`<h2>TMDB key</h2><p class="kv">If you already added a key in the Megan Milo DVD Emporium on this device, it's used here automatically. Otherwise paste your free TMDB API key (from themoviedb.org, Settings, API).</p>
+  <form id="keyForm" style="display:flex;gap:8px;margin-top:10px"><input id="keyIn" type="password" autocomplete="off" placeholder="Paste your TMDB key" aria-label="TMDB key"><button class="btn p">Save</button></form>
+  <p class="kv" id="keyNote">${getKey()?'A key is saved on this device.':'No key saved yet.'}</p><div class="acts"><button class="btn" data-close>Done</button></div>`);
+}
+function exPanel(){
+  open(`<h2>Hidden folders</h2><p class="kv">Hidden folders are left out of browsing, search, totals and syncs. To hide one, tap and hold a folder (or right-click on a computer) and choose Hide this folder.</p>
+  <ul class="exl">${excluded.length?excluded.map(x=>`<li><span>${esc(x)}</span><button class="btn" data-unex="${esc(x)}">Show</button></li>`).join(''):'<li>No hidden folders yet.</li>'}</ul>
+  <div class="acts"><button class="btn" data-close>Done</button></div>`);
+}
+function menu(){
+  open(`<h2>More</h2><div class="acts" style="flex-direction:column;align-items:stretch">
+  <button class="btn" id="mEx">Hidden folders (${excluded.length})</button>
+  <button class="btn" id="mKey">TMDB key</button>
+  <button class="btn" id="mBackup">Download a backup</button>
+  <button class="btn" id="mLoad">Load a catalog or backup file</button>
+  <button class="btn" data-close>Close</button></div>
+  <p class="kv">A backup holds your catalog, notes, tags, hidden folders and movie fixes. Load it on another device (send it to your phone with AirDrop) to carry everything over.</p>`);
+}
+async function setEx(list){excluded=list;await kset('excluded',excluded);totals();render()}
+
+$('sheet').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.go!==undefined){cwd=b.dataset.go;q='';$('q').value='';chip='all';limit=300;close();render();scrollTo(0,0)}
+  else if(b.dataset.ex!==undefined){const p=b.dataset.ex;setEx(isEx(p)?excluded.filter(x=>x!==p):[...excluded.filter(x=>!under(x,p)),p]);close()}
+  else if(b.dataset.unex!==undefined){setEx(excluded.filter(x=>x!==b.dataset.unex)).then(exPanel)}
+  else if(b.dataset.fix!==undefined)fixPanel(b.dataset.fix);
+  else if(b.dataset.fk){$('sheet').dataset.fk=b.dataset.fk;$('sheet').querySelectorAll('[data-fk]').forEach(x=>x.setAttribute('aria-pressed',x===b));doFixSearch()}
+  else if(b.dataset.pick){const p=$('sheet').dataset.fp;fixes[p]={kind:$('sheet').dataset.fk,id:+b.dataset.pick};kset('fixes',fixes);render();detail(p)}
+  else if(b.dataset.root!==undefined)finishSync(b.dataset.root);
+  else if(b.id==='mEx')exPanel();
+  else if(b.id==='mKey')keyPanel();
+  else if(b.id==='mBackup')backup();
+  else if(b.id==='mLoad'||b.id==='startLoad')$('loadFile').click();
+  else if(b.id==='choose')$('pick').click();
+});
+$('sheet').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='fixForm')doFixSearch();
+  if(e.target.id==='keyForm'){const k=$('keyIn').value.trim();if(!k)return;try{localStorage.setItem(LSK,k)}catch(x){}keyProblem='';$('keyNote').textContent='Saved.';render()}
+});
+$('view').addEventListener('click',e=>{
+  if(e.target.id==='startLoad'){$('loadFile').click();return}
+  const b=e.target.closest('button[data-p]');if(!b)return;const o=M.get(b.dataset.p);
+  if(o.t==='d'&&!(q||chip!=='all')){cwd=o.p;limit=300;render();scrollTo(0,0)}else if(o.t==='d')detail(o.p);else detail(o.p);
+});
+$('view').addEventListener('contextmenu',e=>{const b=e.target.closest('button[data-p]');if(b){e.preventDefault();detail(b.dataset.p)}});
+let lp;$('view').addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-p]');if(!b)return;lp=setTimeout(()=>{lp=null;detail(b.dataset.p)},550)});
+['pointerup','pointercancel','pointermove'].forEach(x=>$('view').addEventListener(x,()=>clearTimeout(lp)));
+$('msg').addEventListener('click',e=>{if(e.target.id==='keyFix')keyPanel()});
+$('crumbs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cwd=b.dataset.c;limit=300;render()}});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='gridBtn'){grid=!grid;try{localStorage.setItem('movies4.grid',grid?'1':'')}catch(x){}}else chip=b.dataset.k;limit=300;render()});
+let qt;$('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{q=e.target.value;limit=300;render()},200)});
+$('more').addEventListener('click',()=>{limit+=300;render()});
+$('menuBtn').addEventListener('click',menu);
+
+/* ---------- backup / load ---------- */
+function backup(){
+  const data={app:'movies4',version:1,drive:'MOVIES 4',scanned:base_date,items:base,syncs,notes,excluded,fixes};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download=`Movies 4 catalog backup ${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+$('loadFile').addEventListener('change',async()=>{
+  const f=$('loadFile').files[0];$('loadFile').value='';if(!f)return;
+  try{
+    const j=JSON.parse(await f.text());if(!Array.isArray(j.items))throw 0;
+    base=j.items;base_date=j.scanned||'';
+    if(j.app==='movies4'){syncs=j.syncs||{};notes={...notes,...(j.notes||{})};excluded=[...new Set([...excluded,...(j.excluded||[])])];fixes={...fixes,...(j.fixes||{})}}
+    await kset('base',{items:base,scanned:base_date});await kset('syncs',syncs);await kset('notes',notes);await kset('excluded',excluded);await kset('fixes',fixes);
+    build();cwd='';render();
+    open(`<h2>Loaded</h2><p class="kv">${base.length.toLocaleString()} items from ${esc(f.name)}.</p><div class="acts"><button class="btn" data-close>Done</button></div>`);
+  }catch(e){open(`<h2>That file didn't work</h2><p class="kv">Pick catalog.json from the Movies 4 Catalog folder, or a backup made by this app.</p><div class="acts"><button class="btn" data-close>OK</button></div>`)}
+});
+
+/* ---------- sync ---------- */
+let picked=null;
+$('syncBtn').addEventListener('click',()=>open(`<h2>Sync a folder</h2>
+<p class="kv">Plug in Movies 4, tap Choose folder and pick the drive itself or any folder inside it. The app reads names, sizes and dates and updates that part of the catalog. Nothing on the drive is changed.</p>
+<p class="kv">One folder (like NEW) is much faster than the whole drive. The Dropbox folder alone has over 370,000 files. Hidden folders are skipped.</p>
+<div class="acts"><button class="btn p" id="choose">Choose folder</button><button class="btn" data-close>Cancel</button></div>`));
+$('pick').addEventListener('change',()=>{
+  const files=[...$('pick').files];$('pick').value='';
+  if(!files.length){open(`<h2>Nothing found</h2><p class="kv">That folder had no files the browser could read.</p><div class="acts"><button class="btn" data-close>OK</button></div>`);return}
+  const top=files[0].webkitRelativePath.split('/')[0];
+  picked={top,files};
+  if(/^movies 4$/i.test(top))return finishSync('');
+  const cands=[...M.values()].filter(o=>o.t==='d'&&o.n.toLowerCase()===top.toLowerCase()).map(o=>o.p);
+  if(cands.length===1)return finishSync(cands[0]);
+  open(`<h2>Where is “${esc(top)}”?</h2><p class="kv">${files.length.toLocaleString()} files read. Pick where this folder sits on the drive.</p>
+  <div class="acts">${cands.map(c=>`<button class="btn" data-root="${esc(c)}">${esc(c)}</button>`).join('')}<button class="btn" data-root="${esc(top)}">At the top of the drive</button></div>`);
+});
+async function finishSync(root){
+  const {files}=picked;const items=[];const dirs=new Set();
+  for(const f of files){
+    const rel=f.webkitRelativePath.split('/').slice(1);
+    if(rel.some(s=>s.startsWith('.')||s==='$RECYCLE.BIN'||s==='System Volume Information'))continue;
+    const p=[root,...rel].filter(Boolean).join('/');
+    if(isEx(p))continue;
+    const d=new Date(f.lastModified);
+    items.push([p,'f',f.size,`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,0]);
+    let par=p.includes('/')?p.slice(0,p.lastIndexOf('/')):'';
+    while(par&&under(par,root)&&!dirs.has(par)){dirs.add(par);items.push([par,'d',0,'',0]);if(par===root)break;par=par.includes('/')?par.slice(0,par.lastIndexOf('/')):''}
+  }
+  if(root&&!dirs.has(root))items.push([root,'d',0,'',0]);
+  for(const r in syncs)if(under(r,root))delete syncs[r];
+  syncs[root]={root,date:today(),items};
+  const ok=await kset('syncs',syncs);
+  build();cwd=root;q='';$('q').value='';chip='all';render();
+  open(`<h2>Synced</h2><p class="kv">${items.length.toLocaleString()} items updated in ${esc(root||'Movies 4')}.${ok?'':' Saving failed, so this sync will be gone after a reload.'}</p><div class="acts"><button class="btn" data-close>Done</button></div>`);
+}
+
+/* ---------- start ---------- */
+(async()=>{
+  try{grid=localStorage.getItem('movies4.grid')==='1'}catch(e){}
+  try{idb=await idbOpen()}catch(e){}
+  const b=await kget('base');
+  syncs=(await kget('syncs'))||{};notes=(await kget('notes'))||{};excluded=(await kget('excluded'))||[];meta=(await kget('meta'))||{};fixes=(await kget('fixes'))||{};
+  if(b&&b.items){base=b.items;base_date=b.scanned||''}
+  else{
+    try{const r=await fetch('catalog.json');if(r.ok){const j=await r.json();base=j.items||[];base_date=j.scanned||''}}catch(e){}
+  }
+  if(!base.length){
+    $('stats').innerHTML='<span>No catalog loaded on this device yet</span>';
+    $('view').innerHTML=`<div class="start"><h2>Load your Movies 4 catalog</h2><p class="kv">On your Mac it's in your Claude folder, in Movies 4 Catalog, named catalog.json. On your phone, load a backup you sent over with AirDrop. You only do this once per device.</p><button class="btn p" id="startLoad">Choose the file</button></div>`;
+    return;
+  }
+  build();render();
+})();
+}
+</script>
+</body>
+</html>
