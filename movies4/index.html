@@ -119,7 +119,8 @@ const LSK='dvdshelf.tmdbkey';
 const getKey=()=>{try{return(localStorage.getItem(LSK)||'').trim()}catch(e){return''}};
 
 /* ---------- state ---------- */
-let base=[],base_date='',syncs={},notes={},excluded=[],meta={},fixes={};
+let base=[],base_date='',syncs={},notes={},excluded=[],meta={},fixes={},names={};
+const dn=o=>names[o.p]||o.n;
 let M=new Map(),KIDS=new Map(),cwd='',q='',chip='all',limit=300,grid=false;
 
 const under=(p,root)=>root===''||p===root||p.startsWith(root+'/');
@@ -308,7 +309,7 @@ function rowHTML(o,showPath){
   if(o.d&&!m)sub.push(esc(o.d));
   if(N&&N.note)sub.push('📝 '+esc(N.note.slice(0,80)));
   const tags=N&&N.tags?N.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join(''):'';
-  return `<li><button class="row" data-p="${esc(o.p)}">${iconHTML(o)}<span><span class="nm">${esc(o.n)}</span><div class="sub">${sub.join(' · ')}</div>${tags}</span><span class="sz">${fmt(o.t==='d'?o.tb:o.sz)}</span></button></li>`;
+  return `<li><button class="row" data-p="${esc(o.p)}">${iconHTML(o)}<span><span class="nm">${esc(dn(o))}</span>${names[o.p]?`<div class="sub">File: ${esc(o.n)}</div>`:''}<div class="sub">${sub.join(' · ')}</div>${tags}</span><span class="sz">${fmt(o.t==='d'?o.tb:o.sz)}</span></button></li>`;
 }
 function gridHTML(o){
   const m=meta[mkey(o)];
@@ -331,15 +332,15 @@ function current(){
         if(tagq!==null){if(!N||!N.tags||!N.tags.some(t=>t.toLowerCase().includes(tagq)))continue}
         else{
           const m=isMovieFile(o)?meta[mkey(o)]:null;
-          if(!o.n.toLowerCase().includes(ql)&&!(N&&(N.note||'').toLowerCase().includes(ql))&&!(m&&m.t.toLowerCase().includes(ql)))continue;
+          if(!o.n.toLowerCase().includes(ql)&&!(names[o.p]||'').toLowerCase().includes(ql)&&!(N&&(N.note||'').toLowerCase().includes(ql))&&!(m&&m.t.toLowerCase().includes(ql)))continue;
         }
       }
       list.push(o);
     }
-    list.sort((a,b)=>a.n.localeCompare(b.n));
+    list.sort((a,b)=>dn(a).localeCompare(dn(b)));
   }else{
     list=(KIDS.get(cwd)||[]).map(p=>M.get(p)).filter(o=>!isEx(o.p));
-    list.sort((a,b)=>(a.t===b.t?0:a.t==='d'?-1:1)||a.n.localeCompare(b.n,undefined,{numeric:true}));
+    list.sort((a,b)=>(a.t===b.t?0:a.t==='d'?-1:1)||dn(a).localeCompare(dn(b),undefined,{numeric:true}));
   }
   return{searching,list};
 }
@@ -372,7 +373,9 @@ addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
 function notesBlock(o){
   const N=notes[o.p]||{};
-  return`<label for="nt">Notes</label><textarea id="nt" placeholder="Anything you want to remember">${esc(N.note||'')}</textarea>
+  return`<label for="dnm">Name in this catalog</label><input id="dnm" type="text" value="${esc(names[o.p]||'')}" placeholder="${esc(o.n)}">
+  <div class="kv">Changes the name shown here only. The file on the drive keeps its name.</div>
+  <label for="nt">Notes</label><textarea id="nt" placeholder="Anything you want to remember">${esc(N.note||'')}</textarea>
   <label for="tg">Tags, separated by commas</label><input id="tg" type="text" value="${esc((N.tags||[]).join(', '))}" placeholder="watched, favorite, needs subtitles">
   <div class="kv" id="sv">Saves automatically on this device</div>`;
 }
@@ -383,6 +386,7 @@ function bindNotes(p){
     kset('notes',notes).then(ok=>{if($('sv'))$('sv').textContent=ok?'Saved':'Could not save'});render();
   },500)};
   $('nt').addEventListener('input',save);$('tg').addEventListener('input',save);
+  let t2;$('dnm').addEventListener('input',()=>{clearTimeout(t2);$('sv').textContent='Saving…';t2=setTimeout(()=>{const v=$('dnm').value.trim();if(v)names[p]=v;else delete names[p];kset('names',names).then(ok=>{if($('sv'))$('sv').textContent=ok?'Saved':'Could not save'});render()},500)});
 }
 async function detail(p){
   const o=M.get(p);if(!o)return;
@@ -422,8 +426,8 @@ async function detail(p){
   ${fileLine}
   ${notesBlock(o)}
   <div class="acts"><a class="btn" style="display:inline-grid;place-items:center;text-decoration:none" href="https://www.themoviedb.org/${m.kind}/${m.id}" target="_blank" rel="noopener">TMDB page</a><button class="btn" data-fix="${esc(p)}">Wrong movie?</button><button class="btn" data-close>Done</button></div>`;
-  const keepNote=$('nt').value,keepTag=$('tg').value;
-  $('sheet').innerHTML=html;$('nt').value=keepNote;$('tg').value=keepTag;bindNotes(p);
+  const keepNote=$('nt').value,keepTag=$('tg').value,keepName=$('dnm').value;
+  $('sheet').innerHTML=html;$('nt').value=keepNote;$('tg').value=keepTag;$('dnm').value=keepName;bindNotes(p);
   try{tb=await tidbits(m,imdb)}catch(e){}
   const F=$('facts');if(!F)return;
   F.innerHTML=tb.facts.length?tb.facts.map(f=>`<li>${esc(f)}</li>`).join('')+(tb.wiki?`<li style="border-color:var(--acc)"><a href="${esc(tb.wiki)}" target="_blank" rel="noopener">Read more on Wikipedia</a></li>`:''):'<li>No tidbits found for this one.</li>';
@@ -464,7 +468,7 @@ function menu(){
   <button class="btn" id="mBackup">Download a backup</button>
   <button class="btn" id="mLoad">Load a catalog or backup file</button>
   <button class="btn" data-close>Close</button></div>
-  <p class="kv">A backup holds your catalog, notes, tags, hidden folders and movie fixes. Load it on another device (send it to your phone with AirDrop) to carry everything over.</p>`);
+  <p class="kv">A backup holds your catalog, notes, tags, names, hidden folders and movie fixes. Load it on another device (send it to your phone with AirDrop) to carry everything over.</p>`);
 }
 async function setEx(list){excluded=list;await kset('excluded',excluded);totals();render()}
 
@@ -493,8 +497,10 @@ $('view').addEventListener('click',e=>{
   const b=e.target.closest('button[data-p]');if(!b)return;const o=M.get(b.dataset.p);
   if(o.t==='d'&&!(q||chip!=='all')){cwd=o.p;limit=300;render();scrollTo(0,0)}else if(o.t==='d')detail(o.p);else detail(o.p);
 });
-$('view').addEventListener('contextmenu',e=>{const b=e.target.closest('button[data-p]');if(b){e.preventDefault();detail(b.dataset.p)}});
-let lp;$('view').addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-p]');if(!b)return;lp=setTimeout(()=>{lp=null;detail(b.dataset.p)},550)});
+let lp;
+$('view').addEventListener('contextmenu',e=>{const b=e.target.closest('button[data-p]');if(b){e.preventDefault();clearTimeout(lp);if($('ov').hidden)detail(b.dataset.p)}});
+
+$('view').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;const b=e.target.closest('button[data-p]');if(!b)return;lp=setTimeout(()=>{lp=null;if($('ov').hidden)detail(b.dataset.p)},550)});
 ['pointerup','pointercancel','pointermove'].forEach(x=>$('view').addEventListener(x,()=>clearTimeout(lp)));
 $('msg').addEventListener('click',e=>{if(e.target.id==='keyFix')keyPanel()});
 $('crumbs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cwd=b.dataset.c;limit=300;render()}});
@@ -505,7 +511,7 @@ $('menuBtn').addEventListener('click',menu);
 
 /* ---------- backup / load ---------- */
 function backup(){
-  const data={app:'movies4',version:1,drive:'MOVIES 4',scanned:base_date,items:base,syncs,notes,excluded,fixes};
+  const data={app:'movies4',version:1,drive:'MOVIES 4',scanned:base_date,items:base,syncs,notes,excluded,fixes,names};
   const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
   const a=document.createElement('a');a.href=url;a.download=`Movies 4 catalog backup ${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
@@ -514,8 +520,8 @@ $('loadFile').addEventListener('change',async()=>{
   try{
     const j=JSON.parse(await f.text());if(!Array.isArray(j.items))throw 0;
     base=j.items;base_date=j.scanned||'';
-    if(j.app==='movies4'){syncs=j.syncs||{};notes={...notes,...(j.notes||{})};excluded=[...new Set([...excluded,...(j.excluded||[])])];fixes={...fixes,...(j.fixes||{})}}
-    await kset('base',{items:base,scanned:base_date});await kset('syncs',syncs);await kset('notes',notes);await kset('excluded',excluded);await kset('fixes',fixes);
+    if(j.app==='movies4'){syncs=j.syncs||{};notes={...notes,...(j.notes||{})};excluded=[...new Set([...excluded,...(j.excluded||[])])];fixes={...fixes,...(j.fixes||{})};names={...names,...(j.names||{})}}
+    await kset('base',{items:base,scanned:base_date});await kset('syncs',syncs);await kset('notes',notes);await kset('excluded',excluded);await kset('fixes',fixes);await kset('names',names);
     build();cwd='';render();
     open(`<h2>Loaded</h2><p class="kv">${base.length.toLocaleString()} items from ${esc(f.name)}.</p><div class="acts"><button class="btn" data-close>Done</button></div>`);
   }catch(e){open(`<h2>That file didn't work</h2><p class="kv">Pick catalog.json from the Movies 4 Catalog folder, or a backup made by this app.</p><div class="acts"><button class="btn" data-close>OK</button></div>`)}
@@ -551,11 +557,20 @@ async function finishSync(root){
     while(par&&under(par,root)&&!dirs.has(par)){dirs.add(par);items.push([par,'d',0,'',0]);if(par===root)break;par=par.includes('/')?par.slice(0,par.lastIndexOf('/')):''}
   }
   if(root&&!dirs.has(root))items.push([root,'d',0,'',0]);
+  // carry notes, names and fixes over to files that were renamed or moved inside this folder
+  const newP=new Set(items.map(r=>r[0]));const gone=new Map();let moved=0;
+  for(const o of M.values())if(o.t==='f'&&under(o.p,root)&&!newP.has(o.p)){const k=o.sz;if(!k)continue;gone.set(k,gone.has(k)?null:o.p)}
+  const oldP=new Set([...M.keys()]);const seenK=new Map();
+  for(const r of items)if(r[1]==='f'&&!oldP.has(r[0])){const k=r[2];if(!k)continue;seenK.set(k,seenK.has(k)?null:r[0])}
+  for(const [k,np] of seenK){const op=gone.get(k);if(!op||!np)continue;let any=false;
+    for(const store of [notes,names,fixes])if(store[op]){store[np]=store[op];delete store[op];any=true}
+    if(any)moved++}
+  if(moved){await kset('notes',notes);await kset('names',names);await kset('fixes',fixes)}
   for(const r in syncs)if(under(r,root))delete syncs[r];
   syncs[root]={root,date:today(),items};
   const ok=await kset('syncs',syncs);
   build();cwd=root;q='';$('q').value='';chip='all';render();
-  open(`<h2>Synced</h2><p class="kv">${items.length.toLocaleString()} items updated in ${esc(root||'Movies 4')}.${ok?'':' Saving failed, so this sync will be gone after a reload.'}</p><div class="acts"><button class="btn" data-close>Done</button></div>`);
+  open(`<h2>Synced</h2><p class="kv">${items.length.toLocaleString()} items updated in ${esc(root||'Movies 4')}.${moved?` Kept notes on ${moved} renamed or moved file${moved>1?'s':''}.`:''}${ok?'':' Saving failed, so this sync will be gone after a reload.'}</p><div class="acts"><button class="btn" data-close>Done</button></div>`);
 }
 
 /* ---------- start ---------- */
@@ -563,7 +578,7 @@ async function finishSync(root){
   try{grid=localStorage.getItem('movies4.grid')==='1'}catch(e){}
   try{idb=await idbOpen()}catch(e){}
   const b=await kget('base');
-  syncs=(await kget('syncs'))||{};notes=(await kget('notes'))||{};excluded=(await kget('excluded'))||[];meta=(await kget('meta'))||{};fixes=(await kget('fixes'))||{};
+  syncs=(await kget('syncs'))||{};notes=(await kget('notes'))||{};excluded=(await kget('excluded'))||[];meta=(await kget('meta'))||{};fixes=(await kget('fixes'))||{};names=(await kget('names'))||{};
   if(b&&b.items){base=b.items;base_date=b.scanned||''}
   else{
     try{const r=await fetch('catalog.json');if(r.ok){const j=await r.json();base=j.items||[];base_date=j.scanned||''}}catch(e){}
