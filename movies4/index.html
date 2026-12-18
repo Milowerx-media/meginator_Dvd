@@ -684,12 +684,12 @@ const dbxOn=()=>!!ls('movies4.dbxrefresh');
 async function token(){
   if(tok&&Date.now()<tok.exp)return tok.t;
   const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({grant_type:'refresh_token',refresh_token:ls('movies4.dbxrefresh'),client_id:dbxKey()})});
-  if(!r.ok){if(r.status===400||r.status===401){ls('movies4.dbxrefresh',null);dbxStatus='Dropbox disconnected. Connect again.'}throw new Error('token')}
+  if(!r.ok){let t='';try{t=await r.text()}catch(e){}if(r.status===400||r.status===401){ls('movies4.dbxrefresh',null)}throw new Error('token '+r.status+' '+t.slice(0,160))}
   const j=await r.json();tok={t:j.access_token,exp:Date.now()+(j.expires_in-60)*1000};return tok.t;
 }
 async function dbxMeta(path){
   const r=await fetch('https://api.dropboxapi.com/2/files/get_metadata',{method:'POST',headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify({path})});
-  if(r.status===409)return null;if(!r.ok)throw new Error('meta '+r.status);return r.json();
+  if(r.status===409)return null;if(!r.ok){let t='';try{t=await r.text()}catch(e){}throw new Error('meta '+r.status+' '+t.slice(0,160))}return r.json();
 }
 async function dbxGet(path){
   const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+await token(),'Dropbox-API-Arg':JSON.stringify({path})}});
@@ -728,7 +728,13 @@ async function dbxPull(first){
       await apply(await dbxGet(path));ls('movies4.rev'+path,m.rev);changed=true;
     }
     setDbxBadge('Up to date with Dropbox');
-  }catch(e){setDbxBadge('Could not reach Dropbox')}
+  }catch(e){
+    const m=String(e.message||e);
+    if(/missing_scope|scope/i.test(m))setDbxBadge('Dropbox needs permission to read and write files. On dropbox.com/developers/apps, open your app, go to Permissions, tick files.content.read and files.content.write, tap Submit. Then tap Disconnect here and Connect Dropbox again.');
+    else if(/^token/.test(m))setDbxBadge('Dropbox sign-in expired. Tap Connect Dropbox again. ('+m.slice(0,80)+')');
+    else if(/Failed to fetch|NetworkError|Load failed/i.test(m))setDbxBadge('Could not reach Dropbox. Check your internet connection and tap Sync now.');
+    else setDbxBadge('Dropbox error: '+m.slice(0,140));
+  }
   pulling=false;
   if(changed){build();render()}
 }
