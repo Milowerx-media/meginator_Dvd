@@ -73,6 +73,25 @@ li button.row:focus-visible{outline:2px solid var(--acc)}
 .cast img,.cast span.ph{width:76px;height:96px;object-fit:cover;border-radius:8px;display:block;background:var(--card);margin-bottom:3px}
 .matches button{all:unset;cursor:pointer;display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);width:100%}
 .matches img{width:46px;height:69px;object-fit:cover;border-radius:4px;background:var(--card)}
+.home{margin:-12px -16px 18px;background:#0d0d10;color:#fff;padding:0 0 16px}
+.feat{position:relative;min-height:300px;background:#1a1a1f center/cover no-repeat;display:flex;align-items:flex-end}
+.feat::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0d0d10 6%,#0d0d10cc 35%,#0d0d1000 75%)}
+.feat .in{position:relative;z-index:1;padding:20px 16px 8px;max-width:760px}
+.feat .lab{font-size:13px;opacity:.8;margin-bottom:4px}
+.feat h2{font:600 clamp(30px,6vw,46px)/1.05 Oswald,sans-serif;margin:0 0 6px}
+.feat p{margin:6px 0 12px;font-size:15px;opacity:.9;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.feat .btn{background:#fff;color:#111;border:0}
+.feat .btn.g{background:#ffffff22;color:#fff}
+.wallh{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 6px;font:600 20px Oswald,sans-serif}
+.wallh button{font:600 14px Inter;height:36px;padding:0 14px;border-radius:18px;border:1px solid #ffffff44;background:transparent;color:#fff}
+.wall{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:116px;gap:10px;overflow-x:auto;padding:4px 16px 8px;scroll-snap-type:x mandatory}
+.wall button{all:unset;cursor:pointer;scroll-snap-align:start}
+.wall .pc{aspect-ratio:2/3;border-radius:8px;background:#1f1f25;overflow:hidden;display:grid;place-items:center;font-size:12px;color:#888;text-align:center;padding:4px}
+.wall .pc img{width:100%;height:100%;object-fit:cover;transition:transform .2s}
+.wall button:hover img{transform:scale(1.05)}
+.wall .gt{font-size:12px;margin-top:4px;line-height:1.25;color:#ddd;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.keycard{padding:30px 16px;text-align:center}
+.keycard h2{font:600 28px Oswald,sans-serif;margin:0 0 6px}
 footer{font-size:12px;color:var(--mut);text-align:center;padding:20px 16px 40px}
 </style>
 </head>
@@ -87,6 +106,7 @@ footer{font-size:12px;color:var(--mut);text-align:center;padding:20px 16px 40px}
 </div>
 </div></header>
 <main class="wrap">
+<div id="home"></div>
 <div class="chips" id="chips"></div>
 <div class="crumbs" id="crumbs"></div>
 <div class="msg" id="msg"></div>
@@ -348,6 +368,7 @@ function current(){
 function render(){
   const chips=[['all','All'],['movies','Movies & TV'],['audio','Audio'],['image','Images'],['doc','Docs'],['noted','Has notes']];
   $('chips').innerHTML=chips.map(([k,l])=>`<button class="chip" data-k="${k}" aria-pressed="${chip===k}">${l}</button>`).join('')+`<button class="chip" id="gridBtn" aria-pressed="${grid}">Poster view</button>`;
+  paintHome();
   const {searching,list}=current();
   if(searching){$('crumbs').innerHTML='';$('msg').textContent=list.length.toLocaleString()+' matches'}
   else{
@@ -365,6 +386,52 @@ function render(){
   $('more').hidden=list.length<=limit;
   $('view').querySelectorAll('[data-mp]').forEach(el=>io.observe(el));
 }
+
+
+/* ---------- home poster wall ---------- */
+let homePicks=null,homeBusy=false;
+function shuffleArr(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function pickHome(){
+  const seen=new Set(),all=[];
+  for(const o of M.values()){if(!isMovieFile(o)||isEx(o.p))continue;const k=mkey(o);if(seen.has(k))continue;seen.add(k);all.push(o)}
+  shuffleArr(all);
+  const known=all.filter(o=>meta[mkey(o)]?.po),unknown=all.filter(o=>!(mkey(o) in meta));
+  homePicks={list:[...known.slice(0,14),...unknown.slice(0,40)],feat:null};
+}
+function paintHome(){
+  const el=$('home');
+  if(q||chip!=='all'||cwd!==''||!M.size){el.innerHTML='';return}
+  if(!getKey()){el.innerHTML=`<div class="home"><div class="keycard"><h2>Posters are one step away</h2><p class="kv" style="color:#bbb">Add your free TMDB key and this page fills with posters from your own movies.</p><button class="btn p" id="homeKey">Add my key</button></div></div>`;return}
+  if(!homePicks)pickHome();
+  const ready=homePicks.list.filter(o=>meta[mkey(o)]?.po).slice(0,20);
+  let f=homePicks.feat&&meta[mkey(homePicks.feat)];
+  if(!f){const c=ready.find(o=>meta[mkey(o)].bd);if(c){homePicks.feat=c;f=meta[mkey(c)]}}
+  const fo=homePicks.feat;
+  el.innerHTML=`<div class="home">
+  <div class="feat" style="${f?`background-image:url('${IMG}w1280${esc(f.bd)}')`:''}"><div class="in">
+   <div class="lab">${f?'From your drive':'Finding posters…'}</div>
+   ${f?`<h2>${esc(f.t)}${f.y?` <span style="font-weight:500;opacity:.7">(${esc(f.y)})</span>`:''}</h2><p>${esc(f.ov)}</p>
+   <div class="acts" style="margin-top:0"><button class="btn" data-hp="${esc(fo.p)}">Details & tidbits</button><button class="btn g" data-hgo="${esc(fo.par)}">Open folder</button></div>`:'<h2>Movies 4</h2>'}
+  </div></div>
+  <div class="wallh"><span>On this drive</span><button id="shuf">Shuffle</button></div>
+  <div class="wall">${ready.map(o=>{const m=meta[mkey(o)];return`<button data-hp="${esc(o.p)}"><div class="pc"><img alt="" loading="lazy" src="${IMG}w342${esc(m.po)}"></div><div class="gt">${esc(m.t)}</div></button>`}).join('')||Array.from({length:10},()=>'<button disabled><div class="pc"></div></button>').join('')}</div>
+  </div>`;
+  if(ready.length<20)fillHome();
+}
+async function fillHome(){
+  if(homeBusy||!getKey())return;homeBusy=true;
+  const todo=homePicks.list.filter(o=>!(mkey(o) in meta));let i=0,got=0;
+  const worker=async()=>{while(i<todo.length&&homePicks.list.filter(o=>meta[mkey(o)]?.po).length<20){const o=todo[i++];try{if(await lookup(o)){if(++got%4===0)paintHome()}}catch(e){if(e.message==='nokey'||e.message==='badkey'){keyProblem=e.message;break}}}};
+  await Promise.all([worker(),worker(),worker(),worker()]);
+  homeBusy=false;paintHome();
+}
+$('home').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='homeKey')keyPanel();
+  else if(b.id==='shuf'){homePicks=null;paintHome()}
+  else if(b.dataset.hp)detail(b.dataset.hp);
+  else if(b.dataset.hgo!==undefined){cwd=b.dataset.hgo;render();$('crumbs').scrollIntoView({behavior:'smooth'})}
+});
 
 /* ---------- sheets ---------- */
 function open(html){$('sheet').innerHTML=html;$('ov').hidden=false;$('sheet').scrollTop=0}
@@ -497,7 +564,7 @@ $('sheet').addEventListener('submit',e=>{
   e.preventDefault();
   if(e.target.id==='fixForm')doFixSearch();
   if(e.target.id==='dbxKeyForm'){ls('movies4.dbxkey',$('dbxKeyIn').value.trim());dbxStatus='Key saved. Now tap Connect Dropbox.';dbxPanel()}
-  if(e.target.id==='keyForm'){const k=$('keyIn').value.trim();if(!k)return;try{localStorage.setItem(LSK,k)}catch(x){}keyProblem='';$('keyNote').textContent='Saved.';render()}
+  if(e.target.id==='keyForm'){const k=$('keyIn').value.trim();if(!k)return;try{localStorage.setItem(LSK,k)}catch(x){}keyProblem='';homePicks=null;$('keyNote').textContent='Saved.';render()}
 });
 $('view').addEventListener('click',e=>{
   if(e.target.id==='startLoad'){$('loadFile').click();return}
