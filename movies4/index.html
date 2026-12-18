@@ -652,6 +652,7 @@ async function finishSync(root){
 /* ---------- Dropbox sync ---------- */
 const DBX_APP_KEY='0uzbpfrt9w579td';
 let applying=false;
+try{if(localStorage.getItem('movies4.dbxkey')==='0uzbpfrt9w579tdoo')localStorage.removeItem('movies4.dbxkey')}catch(e){}
 const dbxKey=()=>(()=>{try{return localStorage.getItem('movies4.dbxkey')||''}catch(e){return''}})()||DBX_APP_KEY;
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}};
 const redirectURI=()=>location.origin+location.pathname.replace(/index\.html$/,'');
