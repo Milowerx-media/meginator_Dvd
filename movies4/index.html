@@ -141,18 +141,40 @@ const getKey=()=>{try{return(localStorage.getItem(LSK)||'').trim()}catch(e){retu
 
 /* ---------- state ---------- */
 let base=[],base_date='',syncs={},notes={},excluded=[],meta={},fixes={},names={};
-const dn=o=>names[o.p]||o.n;
+const dn=o=>names[o.p]||autoName(o);
 let M=new Map(),KIDS=new Map(),cwd='',q='',chip='all',limit=300,grid=false;
 
 const under=(p,root)=>root===''||p===root||p.startsWith(root+'/');
 const isEx=p=>excluded.some(x=>under(p,x));
 const isMovieFile=o=>o.t==='f'&&kind(o.n)==='video'&&!/^(Dropbox|SteamLibrary)(\/|$)/.test(o.p);
+const JUNKEXT=['srt','sub','idx','ass','ssa','vtt','smi','sup','nfo','sfv','md5','url','db','ini','par2','torrent','txt','exe','nzb','lnk','website','parts'];
+let showExtras=false;
+const isJunk=o=>o.t==='f'&&!/^(Dropbox|SteamLibrary)(\/|$)/.test(o.p)&&(JUNKEXT.includes(ext(o.n))||o.n.startsWith('.')||/^(rarbg|sample)/i.test(o.n));
+const hid=o=>isEx(o.p)||(!showExtras&&isJunk(o));
+const autoCache=new Map();
+function autoName(o){
+  if(/^(Dropbox|SteamLibrary)(\/|$)/.test(o.p))return o.n;
+  let r=autoCache.get(o.p);if(r!==undefined)return r;
+  r=o.n;
+  if(isMovieFile(o)){
+    const x=parseName(o);let base=o.n.replace(/\.[^.]+$/,'');
+    const ep=base.match(/[Ss](\d{1,2})[ ._-]?[Ee](\d{1,3})/);
+    if(x.kind==='tv'){
+      const after=ep?cleanT(base.slice(ep.index+ep[0].length).replace(/^[\s._-]+/,'')):'';
+      const pre=cleanT(base.replace(/^\d{1,3}\s*[-.]\s+/,''));
+      r=ep?`${x.t} S${ep[1].padStart(2,'0')}E${ep[2].padStart(2,'0')}${after&&!/^\d+$/.test(after)?' - '+after:''}`:(pre||o.n);
+    }else if(x.t)r=x.t+(x.y?` (${x.y})`:'');
+  }else if(o.t==='d'&&(JUNK.test(o.n.replace(/[._]+/g,' '))||/\w\.\w+\.\w/.test(o.n))){
+    const x=parseName({n:o.n+'.x',p:o.p,par:''});if(x.t)r=x.t+(x.y?` (${x.y})`:'');
+  }
+  autoCache.set(o.p,r);return r;
+}
 
 function build(){
   const roots=Object.keys(syncs);
   const rows=roots.length?base.filter(r=>!roots.some(root=>under(r[0],root))):base.slice();
   for(const root of roots)for(const it of syncs[root].items)rows.push(it);
-  M=new Map();KIDS=new Map();
+  M=new Map();KIDS=new Map();autoCache.clear();
   const add=(p,t,sz,d,c)=>{
     if(M.has(p))return;
     const i=p.lastIndexOf('/');const par=i<0?'':p.slice(0,i);
@@ -167,7 +189,7 @@ function totals(){
   for(const o of M.values()){o.fc=0;o.tb=0}
   let f=0,b=0,dirs=0,mv=0;
   for(const o of M.values()){
-    if(isEx(o.p))continue;
+    if(hid(o))continue;
     let cf=0,cb=0;
     if(o.t==='f'){cf=1;cb=o.sz;if(isMovieFile(o))mv++}else{dirs++;if(o.c>0){cf=o.c;cb=o.sz}}
     f+=cf;b+=cb;
@@ -183,7 +205,7 @@ function totals(){
 const JUNK=/\b(2160p|1080p|1080i|720p|576p|480p|4k|uhd|hdr|blu-?ray|brrip|bdrip|bd|dvdrip|dvdscr|dvd|r5|webrip|web-?dl|web|hdtv|hdrip|tvrip|x264|x265|h ?264|h ?265|hevc|xvid|divx|aac\d*|ac3|dd5|dts|mp3|unrated|extended|directors? cut|theatrical|remastered|proper|repack|limited|internal|eng|english|subs?|hd|sd|yify|yts|rarbg|imax|criterion)\b/i;
 function cleanT(s){
   s=s.replace(/[._]+/g,' ').replace(/\[[^\]]*\]/g,' ').replace(/\{[^}]*\}/g,' ');
-  const j=s.search(JUNK);if(j>0)s=s.slice(0,j);
+  const j=s.search(JUNK);if(j>=0)s=s.slice(0,j);
   s=s.replace(/\([^)]*\)/g,' ').replace(/\s+-\s*\S*$/,'').replace(/[-–:\s]+$/,'').replace(/^[-–\s]+/,'').replace(/\s+/g,' ').trim();
   return s;
 }
@@ -344,7 +366,7 @@ function current(){
     const ql=q.toLowerCase().trim();const tagq=ql.startsWith('#')?ql.slice(1):null;
     list=[];
     for(const o of M.values()){
-      if(isEx(o.p))continue;
+      if(hid(o))continue;
       if(chip==='noted'){if(!notes[o.p])continue}
       else if(chip==='movies'){if(!isMovieFile(o))continue}
       else if(chip!=='all'&&(o.t!=='f'||kind(o.n)!==chip))continue;
@@ -353,14 +375,14 @@ function current(){
         if(tagq!==null){if(!N||!N.tags||!N.tags.some(t=>t.toLowerCase().includes(tagq)))continue}
         else{
           const m=isMovieFile(o)?meta[mkey(o)]:null;
-          if(!o.n.toLowerCase().includes(ql)&&!(names[o.p]||'').toLowerCase().includes(ql)&&!(N&&(N.note||'').toLowerCase().includes(ql))&&!(m&&m.t.toLowerCase().includes(ql)))continue;
+          if(!o.n.toLowerCase().includes(ql)&&!(names[o.p]||'').toLowerCase().includes(ql)&&!dn(o).toLowerCase().includes(ql)&&!(N&&(N.note||'').toLowerCase().includes(ql))&&!(m&&m.t.toLowerCase().includes(ql)))continue;
         }
       }
       list.push(o);
     }
     list.sort((a,b)=>dn(a).localeCompare(dn(b)));
   }else{
-    list=(KIDS.get(cwd)||[]).map(p=>M.get(p)).filter(o=>!isEx(o.p));
+    list=(KIDS.get(cwd)||[]).map(p=>M.get(p)).filter(o=>!hid(o));
     list.sort((a,b)=>(a.t===b.t?0:a.t==='d'?-1:1)||dn(a).localeCompare(dn(b),undefined,{numeric:true}));
   }
   return{searching,list};
@@ -393,7 +415,7 @@ let homePicks=null,homeBusy=false;
 function shuffleArr(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function pickHome(){
   const seen=new Set(),all=[];
-  for(const o of M.values()){if(!isMovieFile(o)||isEx(o.p))continue;const k=mkey(o);if(seen.has(k))continue;seen.add(k);all.push(o)}
+  for(const o of M.values()){if(!isMovieFile(o)||hid(o))continue;const k=mkey(o);if(seen.has(k))continue;seen.add(k);all.push(o)}
   shuffleArr(all);
   const known=all.filter(o=>meta[mkey(o)]?.po),unknown=all.filter(o=>!(mkey(o) in meta));
   homePicks={list:[...known.slice(0,14),...unknown.slice(0,40)],feat:null};
@@ -441,7 +463,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
 function notesBlock(o){
   const N=notes[o.p]||{};
-  return`<label for="dnm">Name in this catalog</label><input id="dnm" type="text" value="${esc(names[o.p]||'')}" placeholder="${esc(o.n)}">
+  return`<label for="dnm">Name in this catalog</label><input id="dnm" type="text" value="${esc(names[o.p]||'')}" placeholder="${esc(autoName(o))}">
   <div class="kv">Changes the name shown here only. The file on the drive keeps its name.</div>
   <label for="nt">Notes</label><textarea id="nt" placeholder="Anything you want to remember">${esc(N.note||'')}</textarea>
   <label for="tg">Tags, separated by commas</label><input id="tg" type="text" value="${esc((N.tags||[]).join(', '))}" placeholder="watched, favorite, needs subtitles">
@@ -532,6 +554,7 @@ function exPanel(){
 function menu(){
   open(`<h2>More</h2><div class="acts" style="flex-direction:column;align-items:stretch">
   <button class="btn p" id="mHelp">How to use this app</button>
+  <button class="btn" id="mExtras">${showExtras?'Hide':'Show'} subtitle and extra files</button>
   <button class="btn" id="mEx">Hidden folders (${excluded.length})</button>
   <button class="btn" id="mDbx">Dropbox sync${dbxOn()?' (on)':''}</button>
   <button class="btn" id="mKey">TMDB key</button>
@@ -558,6 +581,8 @@ function helpPanel(){
   <p style="margin:0">Tap and hold any file or folder (right-click on a computer). Add notes or tags, or give it a nicer name for this catalog. The file on the drive keeps its real name. Search a tag with #, like #watched.</p>
   <h3>Hide folders</h3>
   <p style="margin:0">Tap and hold a folder and choose <b>Hide this folder</b>. Bring it back from More, then Hidden folders.</p>
+  <h3>Tidy names</h3>
+  <p style="margin:0">Movies show as Title (Year), with things like 1080p or H264 left off. The real file name is shown when you open it. Subtitle files and other extras are hidden; show them from More.</p>
   <h3>Wrong poster?</h3>
   <p style="margin:0">Open the movie, tap <b>Wrong movie?</b> and pick the right one.</p>
   <h3>Keeping phone and Mac in step</h3>
@@ -578,6 +603,7 @@ $('sheet').addEventListener('click',e=>{
   else if(b.dataset.pick){const p=$('sheet').dataset.fp;fixes[p]={kind:$('sheet').dataset.fk,id:+b.dataset.pick};kset('fixes',fixes);render();detail(p)}
   else if(b.dataset.root!==undefined)finishSync(b.dataset.root);
   else if(b.id==='mEx')exPanel();
+  else if(b.id==='mExtras'){showExtras=!showExtras;ls('movies4.extras',showExtras?'1':null);totals();render();close()}
   else if(b.id==='mHelp')helpPanel();
   else if(b.id==='mKey')keyPanel();
   else if(b.id==='mDbx')dbxPanel();
@@ -780,7 +806,7 @@ function dbxPanel(){
 
 /* ---------- start ---------- */
 (async()=>{
-  try{grid=localStorage.getItem('movies4.grid')==='1'}catch(e){}
+  try{grid=localStorage.getItem('movies4.grid')==='1';showExtras=localStorage.getItem('movies4.extras')==='1'}catch(e){}
   try{idb=await idbOpen()}catch(e){}
   const b=await kget('base');
   syncs=(await kget('syncs'))||{};notes=(await kget('notes'))||{};excluded=(await kget('excluded'))||[];meta=(await kget('meta'))||{};fixes=(await kget('fixes'))||{};names=(await kget('names'))||{};
