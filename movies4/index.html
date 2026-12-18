@@ -41,10 +41,29 @@ li button.row:focus-visible{outline:2px solid var(--acc)}
 .sz{font-size:13px;color:var(--mut);text-align:end;white-space:nowrap}
 .tag{display:inline-block;font-size:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 7px;margin:2px 4px 0 0;color:var(--ink)}
 .more{margin:14px auto;display:block;height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--tile,110px),1fr));gap:12px;touch-action:pan-y}
+.grid .pc.fd{aspect-ratio:2/3;position:relative;background:#d39a12;color:#fff}
+.grid .pc.fd .fl{position:absolute;left:6px;bottom:6px;right:6px;background:#000a;border-radius:6px;padding:3px 6px;font-size:11px;text-align:start;color:#fff}
+.grid .pc.fi{aspect-ratio:1;font:600 14px Inter;color:#fff}
+.cats{display:grid;grid-auto-flow:column;grid-auto-columns:128px;gap:10px;overflow-x:auto;padding:14px 0 6px;scroll-snap-type:x mandatory}
+.cats button{all:unset;cursor:pointer;scroll-snap-align:start;display:block}
+.cats .cp{aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:#2a2a30;position:relative}
+.cats .cp img{width:100%;height:100%;object-fit:cover;display:block}
+.cats .cp::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#000d 0%,#0000 55%)}
+.cats .cn{position:absolute;left:8px;right:8px;bottom:8px;z-index:1;color:#fff;font:600 17px/1.1 Oswald,sans-serif}
+.cats .cc{font:500 12px Inter;opacity:.85;display:block;margin-top:2px}
+.cath{font:600 20px Oswald,sans-serif;margin:8px 0 0}
+.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:4px 0 8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{height:38px;padding:0 14px;border:0;background:var(--card);font-size:14px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.tools input[type=range]{width:140px;accent-color:var(--acc)}
+.tools .kv{font-size:13px}
 .grid button{all:unset;cursor:pointer;display:block}
 .grid .pc{aspect-ratio:2/3;border-radius:8px;background:var(--card);overflow:hidden;display:grid;place-items:center;font-size:12px;color:var(--mut);text-align:center;padding:4px}
 .grid .pc img{width:100%;height:100%;object-fit:cover}
+.grid .pc:has(img){padding:0}
+.ic:has(img){padding:0}
 .grid .gt{font-size:13px;font-weight:500;margin-top:4px;overflow-wrap:anywhere;line-height:1.3}
 .start{max-width:560px;margin:30px auto;text-align:center}
 .start h2{font:600 28px/1.1 Oswald,sans-serif}
@@ -73,7 +92,7 @@ li button.row:focus-visible{outline:2px solid var(--acc)}
 .cast img,.cast span.ph{width:76px;height:96px;object-fit:cover;border-radius:8px;display:block;background:var(--card);margin-bottom:3px}
 .matches button{all:unset;cursor:pointer;display:grid;grid-template-columns:46px minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);width:100%}
 .matches img{width:46px;height:69px;object-fit:cover;border-radius:4px;background:var(--card)}
-.home{margin:-12px -16px 18px;background:#0d0d10;color:#fff;padding:0 0 16px}
+.home{margin:14px -16px 18px;background:#0d0d10;color:#fff;padding:0 0 16px}
 .feat{position:relative;min-height:300px;background:#1a1a1f center/cover no-repeat;display:flex;align-items:flex-end}
 .feat::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0d0d10 6%,#0d0d10cc 35%,#0d0d1000 75%)}
 .feat .in{position:relative;z-index:1;padding:20px 16px 8px;max-width:760px}
@@ -92,6 +111,8 @@ li button.row:focus-visible{outline:2px solid var(--acc)}
 .wall .gt{font-size:12px;margin-top:4px;line-height:1.25;color:#ddd;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .keycard{padding:30px 16px;text-align:center}
 .keycard h2{font:600 28px Oswald,sans-serif;margin:0 0 6px}
+.phone #syncBtn,.phone .deskonly{display:none!important}
+html:not(.phone) .phoneonly{display:none}
 footer{font-size:12px;color:var(--mut);text-align:center;padding:20px 16px 40px}
 </style>
 </head>
@@ -106,9 +127,11 @@ footer{font-size:12px;color:var(--mut);text-align:center;padding:20px 16px 40px}
 </div>
 </div></header>
 <main class="wrap">
+<div id="cats"></div>
 <div id="home"></div>
 <div class="chips" id="chips"></div>
 <div class="crumbs" id="crumbs"></div>
+<div class="tools" id="tools"></div>
 <div class="msg" id="msg"></div>
 <div id="view"></div>
 <button class="more" id="more" hidden>Show more</button>
@@ -129,6 +152,8 @@ const KC={video:'#c4223f',audio:'#7a3fd1',image:'#1f8a5b',doc:'#3a6fd8',other:'#
 const ext=n=>n.includes('.')?n.split('.').pop().toLowerCase():'';
 const kind=n=>{const e=ext(n);for(const k in KINDS)if(KINDS[k].includes(e))return k;return'other'};
 const IMG='https://image.tmdb.org/t/p/';
+const PHONE=/iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent)||(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600);
+if(PHONE)document.documentElement.classList.add('phone');
 
 /* ---------- storage (IndexedDB) ---------- */
 let idb;
@@ -183,7 +208,7 @@ function build(){
     if(par&&!M.has(par))add(par,'d',0,'',0);
   };
   rows.forEach(r=>add(r[0],r[1],r[2]||0,r[3]||'',r[4]||0));
-  totals();
+  totals();buildDirMov();
 }
 function totals(){
   for(const o of M.values()){o.fc=0;o.tb=0}
@@ -338,6 +363,7 @@ function iconHTML(o){
     if(m&&m.po)return`<span class="ic po"><img alt="" loading="lazy" src="${IMG}w154${esc(m.po)}"></span>`;
     return`<span class="ic po" data-mp="${esc(o.p)}" style="background:${KC.video}"><span style="color:#fff;font:600 10px Inter">${esc(ext(o.n).toUpperCase())}</span></span>`;
   }
+  if(o.t==='d'&&DIRMOV.get(o.p)?.length)return`<span class="ic po" data-fa="${esc(o.p)}" style="background:${KC.dir}">${artImg(o.p)}</span>`;
   const k=o.t==='d'?'dir':kind(o.n);
   const lab=o.t==='d'?'DIR':(ext(o.n).slice(0,4).toUpperCase()||'FILE');
   return`<span class="ic" style="background:${KC[k]}">${esc(lab)}</span>`;
@@ -389,8 +415,8 @@ function current(){
 }
 function render(){
   const chips=[['all','All'],['movies','Movies & TV'],['audio','Audio'],['image','Images'],['doc','Docs'],['noted','Has notes']];
-  $('chips').innerHTML=chips.map(([k,l])=>`<button class="chip" data-k="${k}" aria-pressed="${chip===k}">${l}</button>`).join('')+`<button class="chip" id="gridBtn" aria-pressed="${grid}">Poster view</button>`;
-  paintHome();
+  $('chips').innerHTML=chips.map(([k,l])=>`<button class="chip" data-k="${k}" aria-pressed="${chip===k}">${l}</button>`).join(''); 
+  paintCats();paintHome();paintTools();
   const {searching,list}=current();
   if(searching){$('crumbs').innerHTML='';$('msg').textContent=list.length.toLocaleString()+' matches'}
   else{
@@ -401,14 +427,80 @@ function render(){
   }
   if(keyProblem||!getKey())showKeyMsg();
   const shown=list.slice(0,limit);
-  if(grid){
-    const dirs=shown.filter(o=>o.t==='d'),mv=shown.filter(isMovieFile);
-    $('view').innerHTML=(dirs.length?`<ul>${dirs.map(o=>rowHTML(o,searching)).join('')}</ul><div style="height:14px"></div>`:'')+`<div class="grid">${mv.map(gridHTML).join('')}</div>`+(mv.length||dirs.length?'':'<p class="msg">No movies here.</p>');
-  }else $('view').innerHTML=`<ul>${shown.map(o=>rowHTML(o,searching)).join('')}</ul>`;
+  if(grid)$('view').innerHTML=`<div class="grid">${shown.map(tileHTML).join('')}</div>`;
+  else $('view').innerHTML=`<ul>${shown.map(o=>rowHTML(o,searching)).join('')}</ul>`;
   $('more').hidden=list.length<=limit;
   $('view').querySelectorAll('[data-mp]').forEach(el=>io.observe(el));
 }
 
+
+
+/* ---------- folder posters & categories ---------- */
+let DIRMOV=new Map();const artPick=new Map();
+function buildDirMov(){
+  DIRMOV=new Map();artPick.clear();
+  for(const o of M.values()){if(!isMovieFile(o)||hid(o))continue;let par=o.par;while(par){if(!DIRMOV.has(par))DIRMOV.set(par,[]);DIRMOV.get(par).push(o);const P=M.get(par);par=P?P.par:''}}
+}
+const artBusy=new Set();
+function folderArt(p){
+  const list=DIRMOV.get(p);if(!list||!list.length)return null;
+  const cur=artPick.get(p);if(cur&&meta[mkey(cur)]?.po)return meta[mkey(cur)].po;
+  const known=list.filter(o=>meta[mkey(o)]?.po);
+  if(known.length){const o=known[Math.floor(Math.random()*known.length)];artPick.set(p,o);return meta[mkey(o)].po}
+  if(getKey()&&!artBusy.has(p)){
+    artBusy.add(p);
+    const tries=shuffleArr(list.filter(o=>!(mkey(o) in meta))).slice(0,4);
+    (async()=>{for(const o of tries){try{const m=await lookup(o);if(m&&m.po){artPick.set(p,o);break}}catch(e){break}}artBusy.delete(p);paintArt(p)})();
+  }
+  return null;
+}
+function paintArt(p){
+  const po=artPick.get(p)&&meta[mkey(artPick.get(p))]?.po;if(!po)return;
+  document.querySelectorAll('[data-fa]').forEach(el=>{if(el.dataset.fa===p&&!el.querySelector('img'))el.insertAdjacentHTML('afterbegin',`<img alt="" loading="lazy" src="${IMG}w342${esc(po)}">`)});
+}
+const artImg=p=>{const po=folderArt(p);return po?`<img alt="" loading="lazy" src="${IMG}w342${esc(po)}">`:''};
+function paintCats(){
+  const el=$('cats');
+  if(q||chip!=='all'||cwd!==''||!M.size){el.innerHTML='';return}
+  const tops=(KIDS.get('')||[]).map(p=>M.get(p)).filter(o=>o.t==='d'&&!hid(o)&&DIRMOV.get(o.p)?.length).sort((a,b)=>a.n.localeCompare(b.n,undefined,{numeric:true}));
+  el.innerHTML=tops.length?`<div class="cath">Categories</div><div class="cats">${tops.map(o=>`<button data-cat="${esc(o.p)}"><div class="cp" data-fa="${esc(o.p)}">${artImg(o.p)}<span class="cn">${esc(dn(o))}<span class="cc">${DIRMOV.get(o.p).length.toLocaleString()} videos</span></span></div></button>`).join('')}</div>`:'';
+}
+$('cats').addEventListener('click',e=>{const b=e.target.closest('button[data-cat]');if(!b)return;cwd=b.dataset.cat;limit=300;render();scrollTo(0,0)});
+
+function tileHTML(o){
+  if(o.t==='d'){
+    const n=DIRMOV.get(o.p)?.length||0;
+    return`<button data-p="${esc(o.p)}"><div class="pc fd" data-fa="${esc(o.p)}">${n?artImg(o.p):''}<span class="fl">📁 ${n?n.toLocaleString()+' videos':o.fc.toLocaleString()+' files'}</span></div><div class="gt">${esc(dn(o))}</div></button>`;
+  }
+  if(isMovieFile(o)){
+    const m=meta[mkey(o)];
+    return`<button data-p="${esc(o.p)}"><div class="pc" ${m?'':`data-mp="${esc(o.p)}"`}>${m&&m.po?`<img alt="" loading="lazy" src="${IMG}w342${esc(m.po)}">`:esc(dn(o))}</div><div class="gt">${esc(dn(o))}</div></button>`;
+  }
+  const k=kind(o.n);
+  return`<button data-p="${esc(o.p)}"><div class="pc fi" style="background:${KC[k]}">${esc(ext(o.n).toUpperCase()||'FILE')}</div><div class="gt">${esc(dn(o))}</div></button>`;
+}
+let tile=110;
+try{tile=+localStorage.getItem('movies4.tile')||110}catch(e){}
+const setTile=v=>{tile=Math.max(70,Math.min(260,Math.round(v)));document.documentElement.style.setProperty('--tile',tile+'px');const r=$('tileR');if(r)r.value=tile};
+setTile(tile);
+function paintTools(){
+  $('tools').innerHTML=`<div class="seg" role="group" aria-label="View"><button data-vm="list" aria-pressed="${!grid}">List</button><button data-vm="icons" aria-pressed="${grid}">Icons</button></div>${grid?`<label class="kv" for="tileR">Size</label><input id="tileR" type="range" min="70" max="260" value="${tile}"><span class="kv">Pinch to resize on a phone</span>`:''}`;
+}
+$('tools').addEventListener('click',e=>{const b=e.target.closest('[data-vm]');if(!b)return;grid=b.dataset.vm==='icons';try{localStorage.setItem('movies4.grid',grid?'1':'')}catch(x){}render()});
+$('tools').addEventListener('input',e=>{if(e.target.id==='tileR')setTile(+e.target.value)});
+$('tools').addEventListener('change',e=>{if(e.target.id==='tileR')try{localStorage.setItem('movies4.tile',tile)}catch(x){}});
+// pinch to resize
+let pinch=null;
+const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+$('view').addEventListener('touchstart',e=>{if(e.touches.length===2){pinch={d:dist(e.touches),t:tile,list:!grid};clearTimeout(lp)}},{passive:true});
+$('view').addEventListener('touchmove',e=>{
+  if(!pinch||e.touches.length!==2)return;e.preventDefault();
+  const r=dist(e.touches)/pinch.d;
+  if(pinch.list){if(r>1.25){grid=true;pinch.list=false;pinch.t=tile;pinch.d=dist(e.touches);render()}return}
+  setTile(pinch.t*r);
+},{passive:false});
+$('view').addEventListener('touchend',e=>{if(pinch&&e.touches.length<2){pinch=null;try{localStorage.setItem('movies4.tile',tile);localStorage.setItem('movies4.grid',grid?'1':'')}catch(x){}}});
+document.addEventListener('gesturestart',e=>{if(e.target.closest&&e.target.closest('#view'))e.preventDefault()});
 
 /* ---------- home poster wall ---------- */
 let homePicks=null,homeBusy=false;
@@ -566,7 +658,7 @@ function menu(){
 
 function helpPanel(){
   open(`<h2>How to use this app</h2>
-  <h3>Added new movies to the drive?</h3>
+  <div class="deskonly"><h3>Added new movies to the drive?</h3>
   <ol style="padding-left:20px;margin:0;display:grid;gap:6px">
    <li>Plug Movies 4 into your Mac.</li>
    <li>Open this app on the Mac and tap <b>Sync a folder</b>, then <b>Choose folder</b>.</li>
@@ -576,7 +668,8 @@ function helpPanel(){
   </ol>
   <p class="kv">Added movies to several folders? Sync each one, or pick the whole drive and give it a few minutes.</p>
   <h3>Renamed or moved files?</h3>
-  <p style="margin:0">Sync the folder they're in. Notes, tags and names stay with renamed files as long as the file size didn't change.</p>
+  <p style="margin:0">Sync the folder they're in. Notes, tags and names stay with renamed files as long as the file size didn't change.</p></div>
+  <p class="kv phoneonly">New movies show up here after you sync the drive on your Mac.</p>
   <h3>Notes, tags and names</h3>
   <p style="margin:0">Tap and hold any file or folder (right-click on a computer). Add notes or tags, or give it a nicer name for this catalog. The file on the drive keeps its real name. Search a tag with #, like #watched.</p>
   <h3>Hide folders</h3>
@@ -591,7 +684,7 @@ function helpPanel(){
   <p style="margin:0">When Claude adds something, reload this page. On a Mac, Command + Shift + R makes sure you get the newest version.</p>
   <div class="acts"><button class="btn" data-close>Got it</button></div>`);
 }
-async function setEx(list){excluded=list;await kset('excluded',excluded);totals();render()}
+async function setEx(list){excluded=list;await kset('excluded',excluded);totals();buildDirMov();render()}
 
 $('sheet').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -603,7 +696,7 @@ $('sheet').addEventListener('click',e=>{
   else if(b.dataset.pick){const p=$('sheet').dataset.fp;fixes[p]={kind:$('sheet').dataset.fk,id:+b.dataset.pick};kset('fixes',fixes);render();detail(p)}
   else if(b.dataset.root!==undefined)finishSync(b.dataset.root);
   else if(b.id==='mEx')exPanel();
-  else if(b.id==='mExtras'){showExtras=!showExtras;ls('movies4.extras',showExtras?'1':null);totals();render();close()}
+  else if(b.id==='mExtras'){showExtras=!showExtras;ls('movies4.extras',showExtras?'1':null);totals();buildDirMov();render();close()}
   else if(b.id==='mHelp')helpPanel();
   else if(b.id==='mKey')keyPanel();
   else if(b.id==='mDbx')dbxPanel();
