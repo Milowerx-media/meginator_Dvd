@@ -650,9 +650,9 @@ async function finishSync(root){
 
 
 /* ---------- Dropbox sync ---------- */
-const DBX_APP_KEY='';
+const DBX_APP_KEY='0uzbpfrt9w579tdoo';
 let applying=false;
-const dbxKey=()=>DBX_APP_KEY||(()=>{try{return localStorage.getItem('movies4.dbxkey')||''}catch(e){return''}})();
+const dbxKey=()=>(()=>{try{return localStorage.getItem('movies4.dbxkey')||''}catch(e){return''}})()||DBX_APP_KEY;
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}};
 const redirectURI=()=>location.origin+location.pathname.replace(/index\.html$/,'');
 const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -737,7 +737,7 @@ function dbxPanel(){
   const on=dbxOn();
   open(`<h2>Dropbox sync</h2>
   <p class="kv">Keeps one copy of your catalog, notes, names, hidden folders and syncs in your Dropbox, so your Mac and phone always match. The files go in Dropbox, in Apps, in the folder for the app you made.</p>
-  ${DBX_APP_KEY?'':`<label for="dbxKeyIn">Dropbox app key</label><form id="dbxKeyForm" style="display:flex;gap:8px"><input id="dbxKeyIn" type="text" autocomplete="off" value="${esc(dbxKey())}" placeholder="Paste the App key"><button class="btn">Save</button></form>`}
+  ${`<details><summary class="kv">Dropbox app key</summary><label for="dbxKeyIn">Dropbox app key</label><form id="dbxKeyForm" style="display:flex;gap:8px"><input id="dbxKeyIn" type="text" autocomplete="off" value="${esc(dbxKey())}" placeholder="Paste the App key"><button class="btn">Save</button></form></details>`}
   <p class="kv" id="dbxBadge">${esc(dbxStatus||(on?'Connected':'Not connected'))}</p>
   <div class="acts">${on?`<button class="btn p" id="dbxNow">Sync now</button><button class="btn w" id="dbxOff">Disconnect</button>`:`<button class="btn p" id="dbxGo">Connect Dropbox</button>`}<button class="btn" data-close>Done</button></div>
   ${on?'':`<p class="kv">Connect on each device once: your Mac, your phone, and any other browser you use.</p>`}`);
