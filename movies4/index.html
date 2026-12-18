@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Movies 4 catalog</title>
+<title>Milowerx Movies</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -15,7 +15,9 @@ button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 a{color:var(--acc)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-header{background:var(--redd);color:#fff;padding:22px 16px 18px}
+header{background:linear-gradient(90deg,#0b0204e6 0%,#1a0508b3 45%,#1a050840 100%),url(banner.jpg) left center/cover #5c0c1a;color:#fff;padding:30px 16px 24px;text-shadow:0 2px 10px #000a}
+@media(max-width:700px){header{background:linear-gradient(180deg,#0b0204cc,#1a0508b3),url(banner.jpg) 8% center/auto 100% #5c0c1a}}
+h1{letter-spacing:.5px}
 .wrap{max-width:1100px;margin:0 auto}
 h1{font:600 clamp(32px,7vw,48px)/1.05 Oswald,sans-serif;margin:0}
 .stats{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:10px;font-size:15px;opacity:.92}
@@ -113,12 +115,18 @@ li button.row:focus-visible{outline:2px solid var(--acc)}
 .keycard h2{font:600 28px Oswald,sans-serif;margin:0 0 6px}
 .phone #syncBtn,.phone .deskonly{display:none!important}
 html:not(.phone) .phoneonly{display:none}
+.player{position:fixed;inset:0;background:#000;z-index:20;display:flex;flex-direction:column}
+.player[hidden]{display:none}
+.player .pb{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;color:#fff}
+.player .pb b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player .pb button{height:40px;padding:0 16px;border-radius:10px;border:1px solid #fff5;background:#fff2;color:#fff;font-weight:600}
+.player video{flex:1;width:100%;min-height:0;background:#000}
 footer{font-size:12px;color:var(--mut);text-align:center;padding:20px 16px 40px}
 </style>
 </head>
 <body>
 <header><div class="wrap">
-<h1>Movies 4</h1>
+<h1>Milowerx Movies</h1>
 <div class="stats" id="stats"><span>Loading…</span></div>
 <div class="bar">
 <input id="q" type="search" placeholder="Search names, notes, #tags" autocomplete="off">
@@ -137,6 +145,7 @@ footer{font-size:12px;color:var(--mut);text-align:center;padding:20px 16px 40px}
 <button class="more" id="more" hidden>Show more</button>
 </main>
 <footer>Posters and movie details from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. Tidbits from <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA). Your catalog, notes and hidden folders are saved in this browser, and in your Dropbox if you turn on Dropbox sync.</footer>
+<div class="player" id="player" hidden><div class="pb"><b id="ptitle"></b><button id="pclose">Close</button></div><video id="pvid" controls playsinline></video></div>
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <input type="file" id="pick" webkitdirectory multiple hidden>
 <input type="file" id="loadFile" accept=".json,application/json" hidden>
@@ -525,7 +534,7 @@ function paintHome(){
   <div class="feat" style="${f?`background-image:url('${IMG}w1280${esc(f.bd)}')`:''}"><div class="in">
    <div class="lab">${f?'From your drive':'Finding posters…'}</div>
    ${f?`<h2>${esc(f.t)}${f.y?` <span style="font-weight:500;opacity:.7">(${esc(f.y)})</span>`:''}</h2><p>${esc(f.ov)}</p>
-   <div class="acts" style="margin-top:0"><button class="btn" data-hp="${esc(fo.p)}">Details & tidbits</button><button class="btn g" data-hgo="${esc(fo.par)}">Open folder</button></div>`:'<h2>Movies 4</h2>'}
+   <div class="acts" style="margin-top:0"><button class="btn" data-hp="${esc(fo.p)}">Details & tidbits</button><button class="btn g" data-hgo="${esc(fo.par)}">Open folder</button></div>`:'<h2>Milowerx Movies</h2>'}
   </div></div>
   <div class="wallh"><span>On this drive</span><button id="shuf">Shuffle</button></div>
   <div class="wall">${ready.map(o=>{const m=meta[mkey(o)];return`<button data-hp="${esc(o.p)}"><div class="pc"><img alt="" loading="lazy" src="${IMG}w342${esc(m.po)}"></div><div class="gt">${esc(m.t)}</div></button>`}).join('')||Array.from({length:10},()=>'<button disabled><div class="pc"></div></button>').join('')}</div>
@@ -546,6 +555,54 @@ $('home').addEventListener('click',e=>{
   else if(b.dataset.hp)detail(b.dataset.hp);
   else if(b.dataset.hgo!==undefined){cwd=b.dataset.hgo;render();$('crumbs').scrollIntoView({behavior:'smooth'})}
 });
+
+
+/* ---------- playback from the drive ---------- */
+const CANFS=!!window.showDirectoryPicker&&!PHONE;
+const NOPLAY=['avi','wmv','mpg','mpeg','vob','divx','flv','iso','m2ts','ts','rm','rmvb','3gp'];
+async function driveHandle(ask){
+  let h=await kget('driveHandle');
+  if(!h){
+    if(!ask)return null;
+    try{h=await showDirectoryPicker({id:'movies4drive',mode:'read'})}catch(e){return null}
+    if(!/^movies 4$/i.test(h.name)&&!confirm0(h.name))return null;
+    await kset0('driveHandle',h);
+  }
+  let perm=await h.queryPermission({mode:'read'});
+  if(perm!=='granted'){if(!ask)return null;perm=await h.requestPermission({mode:'read'})}
+  return perm==='granted'?h:null;
+}
+const confirm0=n=>true;
+async function playFile(o){
+  const st=$('playNote');const say=t=>{if(st)st.textContent=t};
+  const e=ext(o.n);
+  if(NOPLAY.includes(e)){say(`Browsers can't play .${e} files. Open it from the drive in VLC or QuickTime instead.`);return}
+  say('Opening from the drive…');
+  let h=await driveHandle(true);
+  if(!h){say('Pick the Movies 4 drive when asked so the app can play from it.');return}
+  try{
+    let d=h;const segs=o.p.split('/');
+    for(const sname of segs.slice(0,-1))d=await d.getDirectoryHandle(sname);
+    const f=await (await d.getFileHandle(segs[segs.length-1])).getFile();
+    const url=URL.createObjectURL(f);
+    const v=$('pvid');v.src=url;$('ptitle').textContent=dn(o);$('player').hidden=false;
+    v.onerror=()=>{closePlayer();open(`<h2>Can't play this one</h2><p class="kv">The browser can't play the video or sound in this file (${esc(o.n)}). Open it from the drive in VLC instead.</p><div class="acts"><button class="btn" data-close>OK</button></div>`)};
+    v.play().catch(()=>{});
+    say('');close();
+  }catch(err){
+    if(err.name==='NotFoundError')say('Could not find this file. Is Movies 4 plugged in? If it is, the file may have moved: try Sync a folder.');
+    else if(err.name==='NotAllowedError')say('The browser needs permission to read the drive. Tap Play again and allow it.');
+    else say('Could not open the file. Make sure Movies 4 is plugged in.');
+  }
+}
+function closePlayer(){const v=$('pvid');v.pause();if(v.src){URL.revokeObjectURL(v.src);v.removeAttribute('src');v.load()}$('player').hidden=true}
+$('pclose').addEventListener('click',closePlayer);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('player').hidden)closePlayer()});
+function playBlock(o){
+  if(PHONE)return'';
+  if(!CANFS)return`<p class="kv">To play movies from the drive, open this app in Chrome or Edge on your Mac.</p>`;
+  return`<div class="acts" style="margin-top:10px"><button class="btn p" data-play="${esc(o.p)}">▶ Play</button></div><p class="kv" id="playNote">${NOPLAY.includes(ext(o.n))?`.${esc(ext(o.n))} files can't play in a browser. Use VLC for this one.`:'Plays from the drive when Movies 4 is plugged into this computer.'}</p>`;
+}
 
 /* ---------- sheets ---------- */
 function open(html){$('sheet').innerHTML=html;$('ov').hidden=false;$('sheet').scrollTop=0}
@@ -580,13 +637,13 @@ async function detail(p){
     bindNotes(p);return;
   }
   const fileLine=`<div class="kv">${esc(o.p)} · ${fmt(o.sz)}</div>`;
-  open(`<h2>${esc(parseName(o).t||o.n)}</h2>${fileLine}<p class="kv">${getKey()?'Looking up…':'Add your TMDB key (More, then TMDB key) to see posters and details.'}</p>${notesBlock(o)}<div class="acts"><button class="btn" data-close>Done</button></div>`);
+  open(`<h2>${esc(parseName(o).t||o.n)}</h2>${fileLine}${playBlock(o)}<p class="kv" id="lookNote">${getKey()?'Looking up…':'Add your TMDB key (More, then TMDB key) to see posters and details.'}</p>${notesBlock(o)}<div class="acts"><button class="btn" data-close>Done</button></div>`);
   bindNotes(p);
   if(!getKey())return;
   let m;try{m=await lookup(o)}catch(e){m=null}
   if($('ov').hidden)return;
   if(!m){
-    $('sheet').querySelector('p.kv').innerHTML=`No match found on TMDB. <button class="btn" data-fix="${esc(p)}">Find the right movie</button>`;return;
+    $('lookNote').innerHTML=`No match found on TMDB. <button class="btn" data-fix="${esc(p)}">Find the right movie</button>`;return;
   }
   let d={},tb={facts:[],wiki:''};
   try{d=await tmdb(`/${m.kind}/${m.id}`,{append_to_response:'credits,external_ids'})}catch(e){}
@@ -603,6 +660,7 @@ async function detail(p){
   ${d.tagline?`<p style="font-style:italic;margin:8px 0 0">${esc(d.tagline)}</p>`:''}
   </div></div>
   <p>${esc(d.overview||m.ov)}</p>
+  ${playBlock(o)}
   ${cast.length?`<h3>Cast</h3><div class="cast">${cast.map(c=>`<div>${c.profile_path?`<img alt="" loading="lazy" src="${IMG}w185${esc(c.profile_path)}">`:'<span class="ph"></span>'}<b>${esc(c.name)}</b><br>${esc(c.character||'')}</div>`).join('')}</div>`:''}
   <h3>Tidbits</h3><ul class="facts" id="facts"><li>Finding tidbits…</li></ul>
   ${fileLine}
@@ -674,6 +732,8 @@ function helpPanel(){
   <p style="margin:0">Tap and hold any file or folder (right-click on a computer). Add notes or tags, or give it a nicer name for this catalog. The file on the drive keeps its real name. Search a tag with #, like #watched.</p>
   <h3>Hide folders</h3>
   <p style="margin:0">Tap and hold a folder and choose <b>Hide this folder</b>. Bring it back from More, then Hidden folders.</p>
+  <div class="deskonly"><h3>Play a movie</h3>
+  <p style="margin:0">With Movies 4 plugged into your Mac, open a movie and tap <b>Play</b>. The first time, pick the Movies 4 drive and allow access. Works in Chrome or Edge. MP4 files play best; AVI and some MKV files need VLC.</p></div>
   <h3>Tidy names</h3>
   <p style="margin:0">Movies show as Title (Year), with things like 1080p or H264 left off. The real file name is shown when you open it. Subtitle files and other extras are hidden; show them from More.</p>
   <h3>Wrong poster?</h3>
@@ -691,6 +751,7 @@ $('sheet').addEventListener('click',e=>{
   if(b.dataset.go!==undefined){cwd=b.dataset.go;q='';$('q').value='';chip='all';limit=300;close();render();scrollTo(0,0)}
   else if(b.dataset.ex!==undefined){const p=b.dataset.ex;setEx(isEx(p)?excluded.filter(x=>x!==p):[...excluded.filter(x=>!under(x,p)),p]);close()}
   else if(b.dataset.unex!==undefined){setEx(excluded.filter(x=>x!==b.dataset.unex)).then(exPanel)}
+  else if(b.dataset.play!==undefined)playFile(M.get(b.dataset.play));
   else if(b.dataset.fix!==undefined)fixPanel(b.dataset.fix);
   else if(b.dataset.fk){$('sheet').dataset.fk=b.dataset.fk;$('sheet').querySelectorAll('[data-fk]').forEach(x=>x.setAttribute('aria-pressed',x===b));doFixSearch()}
   else if(b.dataset.pick){const p=$('sheet').dataset.fp;fixes[p]={kind:$('sheet').dataset.fk,id:+b.dataset.pick};kset('fixes',fixes);render();detail(p)}
@@ -735,7 +796,7 @@ $('menuBtn').addEventListener('click',menu);
 function backup(){
   const data={app:'movies4',version:1,drive:'MOVIES 4',scanned:base_date,items:base,syncs,notes,excluded,fixes,names};
   const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
-  const a=document.createElement('a');a.href=url;a.download=`Movies 4 catalog backup ${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+  const a=document.createElement('a');a.href=url;a.download=`Milowerx Movies backup ${today()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
 $('loadFile').addEventListener('change',async()=>{
   const f=$('loadFile').files[0];$('loadFile').value='';if(!f)return;
