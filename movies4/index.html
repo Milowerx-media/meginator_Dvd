@@ -123,6 +123,19 @@ html:not(.phone) .phoneonly{display:none}
 .player .pb button[aria-pressed=true]{background:#fff;color:#000}
 .player video::cue{font-size:1.1em;background:#000c}
 .player video{flex:1;width:100%;min-height:0;background:#000}
+.marks{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:12px 0 4px}
+.stars{display:flex}
+.stars button{all:unset;cursor:pointer;font-size:30px;line-height:1;padding:4px 3px;color:var(--line)}
+.stars button.on{color:#f2b01e}
+.stars button:focus-visible{outline:2px solid var(--acc)}
+.seg2{display:flex;gap:8px;flex-wrap:wrap}
+.seg2 button{height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
+.seg2 button[aria-pressed=true]{background:#1f8a5b;border-color:#1f8a5b;color:#fff}
+.seg2 button[data-st=want][aria-pressed=true]{background:var(--acc);border-color:var(--acc)}
+.badge{position:absolute;top:6px;right:6px;font:700 11px Inter;padding:3px 7px;border-radius:10px;color:#fff;background:#1f8a5b}
+.badge.want{background:var(--acc)}
+.tstars{font-size:12px;color:#f2b01e;letter-spacing:1px}
+.grid .pc{position:relative}
 footer{font-size:12px;color:var(--mut);text-align:center;padding:20px 16px 40px}
 </style>
 </head>
@@ -387,6 +400,8 @@ function rowHTML(o,showPath){
   if(showPath&&o.par)sub.push(esc(o.par));
   if(o.t==='d')sub.push(o.c<0?'Not fully scanned':(o.fc.toLocaleString()+' files'+(o.c>0?' (summary)':'')));
   if(o.d&&!m)sub.push(esc(o.d));
+  if(N&&N.stars)sub.push(`<span class="tstars">${starStr(N.stars)}</span>`);
+  if(N&&N.status)sub.push(N.status==='watched'?'✓ Watched':'＋ Want to watch');
   if(N&&N.note)sub.push('📝 '+esc(N.note.slice(0,80)));
   const tags=N&&N.tags?N.tags.map(t=>`<span class="tag">#${esc(t)}</span>`).join(''):'';
   return `<li><button class="row" data-p="${esc(o.p)}">${iconHTML(o)}<span><span class="nm">${esc(dn(o))}</span>${names[o.p]?`<div class="sub">File: ${esc(o.n)}</div>`:''}<div class="sub">${sub.join(' · ')}</div>${tags}</span><span class="sz">${fmt(o.t==='d'?o.tb:o.sz)}</span></button></li>`;
@@ -404,7 +419,9 @@ function current(){
     list=[];
     for(const o of M.values()){
       if(hid(o))continue;
-      if(chip==='noted'){if(!notes[o.p])continue}
+      if(chip==='noted'){if(!notes[o.p]?.note&&!notes[o.p]?.tags)continue}
+      else if(chip==='watched'||chip==='want'){if(notes[o.p]?.status!==chip)continue}
+      else if(chip==='rated'){if(!notes[o.p]?.stars)continue}
       else if(chip==='movies'){if(!isMovieFile(o))continue}
       else if(chip!=='all'&&(o.t!=='f'||kind(o.n)!==chip))continue;
       if(ql){
@@ -417,7 +434,7 @@ function current(){
       }
       list.push(o);
     }
-    list.sort((a,b)=>dn(a).localeCompare(dn(b)));
+    if(chip==='rated')list.sort((a,b)=>(notes[b.p].stars-notes[a.p].stars)||dn(a).localeCompare(dn(b)));else list.sort((a,b)=>dn(a).localeCompare(dn(b)));
   }else{
     list=(KIDS.get(cwd)||[]).map(p=>M.get(p)).filter(o=>!hid(o));
     list.sort((a,b)=>(a.t===b.t?0:a.t==='d'?-1:1)||dn(a).localeCompare(dn(b),undefined,{numeric:true}));
@@ -425,7 +442,7 @@ function current(){
   return{searching,list};
 }
 function render(){
-  const chips=[['all','All'],['movies','Movies & TV'],['audio','Audio'],['image','Images'],['doc','Docs'],['noted','Has notes']];
+  const chips=[['all','All'],['movies','Movies & TV'],['audio','Audio'],['image','Images'],['doc','Docs'],['watched','Watched'],['want','Want to watch'],['rated','Rated'],['noted','Has notes']];
   $('chips').innerHTML=chips.map(([k,l])=>`<button class="chip" data-k="${k}" aria-pressed="${chip===k}">${l}</button>`).join(''); 
   paintCats();paintHome();paintTools();
   const {searching,list}=current();
@@ -485,7 +502,9 @@ function tileHTML(o){
   }
   if(isMovieFile(o)){
     const m=meta[mkey(o)];
-    return`<button data-p="${esc(o.p)}"><div class="pc" ${m?'':`data-mp="${esc(o.p)}"`}>${m&&m.po?`<img alt="" loading="lazy" src="${IMG}w342${esc(m.po)}">`:esc(dn(o))}</div><div class="gt">${esc(dn(o))}</div></button>`;
+    const N=notes[o.p]||{};
+    const bd=N.status?`<span class="badge ${N.status==='want'?'want':''}">${N.status==='watched'?'✓ Watched':'Want'}</span>`:'';
+    return`<button data-p="${esc(o.p)}"><div class="pc" ${m?'':`data-mp="${esc(o.p)}"`}>${m&&m.po?`<img alt="" loading="lazy" src="${IMG}w342${esc(m.po)}">`:esc(dn(o))}${bd}</div><div class="gt">${esc(dn(o))}</div>${N.stars?`<div class="tstars">${starStr(N.stars)}</div>`:''}</button>`;
   }
   const k=kind(o.n);
   return`<button data-p="${esc(o.p)}"><div class="pc fi" style="background:${KC[k]}">${esc(ext(o.n).toUpperCase()||'FILE')}</div><div class="gt">${esc(dn(o))}</div></button>`;
@@ -666,6 +685,23 @@ function playBlock(o){
   return`<div class="acts" style="margin-top:10px"><button class="btn p" data-play="${esc(o.p)}">▶ Play</button></div><p class="kv" id="playNote">${NOPLAY.includes(ext(o.n))?`.${esc(ext(o.n))} files can't play in a browser. Use VLC for this one.`:'Plays from the drive when Movies 4 is plugged into this computer.'}</p>`;
 }
 
+
+/* ---------- stars & watched ---------- */
+function setMark(p,patch,quiet){
+  const cur={...(notes[p]||{}),...patch};
+  for(const k of Object.keys(cur)){const v=cur[k];if(v===''||v==null||v===0||(Array.isArray(v)&&!v.length))delete cur[k]}
+  if(Object.keys(cur).length)notes[p]=cur;else delete notes[p];
+  kset('notes',notes).then(ok=>{const el=$('sv');if(el)el.textContent=ok?'Saved':'Could not save'});
+  render();
+}
+const starStr=n=>n?'★'.repeat(n)+'☆'.repeat(5-n):'';
+function markBlock(o){
+  const N=notes[o.p]||{};const st=N.stars||0;
+  return`<div class="marks"><div class="stars" role="group" aria-label="Your rating">${[1,2,3,4,5].map(i=>`<button data-star="${i}" aria-label="${i} star${i>1?'s':''}" class="${i<=st?'on':''}">★</button>`).join('')}</div>
+  <div class="seg2"><button data-st="watched" aria-pressed="${N.status==='watched'}">✓ Watched</button><button data-st="want" aria-pressed="${N.status==='want'}">＋ Want to watch</button></div></div>`;
+}
+function refreshMarks(p){const el=$('sheet').querySelector('.marks');if(el){const o=M.get(p);el.outerHTML=markBlock(o)}}
+
 /* ---------- sheets ---------- */
 function open(html){$('sheet').innerHTML=html;$('ov').hidden=false;$('sheet').scrollTop=0}
 function close(){$('ov').hidden=true}
@@ -683,7 +719,7 @@ function notesBlock(o){
 function bindNotes(p){
   let t;const save=()=>{clearTimeout(t);$('sv').textContent='Saving…';t=setTimeout(()=>{
     const note=$('nt').value,tags=$('tg').value.split(',').map(s=>s.trim().replace(/^#/,'')).filter(Boolean);
-    if(!note.trim()&&!tags.length)delete notes[p];else notes[p]={note,tags};
+    setMark(p,{note,tags},true);
     kset('notes',notes).then(ok=>{if($('sv'))$('sv').textContent=ok?'Saved':'Could not save'});render();
   },500)};
   $('nt').addEventListener('input',save);$('tg').addEventListener('input',save);
@@ -691,15 +727,16 @@ function bindNotes(p){
 }
 async function detail(p){
   const o=M.get(p);if(!o)return;
+  $('sheet').dataset.cur=p;
   if(!isMovieFile(o)){
     open(`<h2>${esc(o.n)}</h2><div class="kv">${esc(o.p)}</div>
     <div class="kv">${o.t==='d'?(o.c<0?'Not fully scanned':o.fc.toLocaleString()+' files · '+fmt(o.tb)):fmt(o.sz)}${o.d?' · modified '+esc(o.d):''}</div>
-    ${notesBlock(o)}
+    ${o.t==='d'?markBlock(o):''}${notesBlock(o)}
     <div class="acts">${o.t==='d'?`<button class="btn p" data-go="${esc(p)}">Open folder</button><button class="btn w" data-ex="${esc(p)}">${isEx(p)?'Show this folder':'Hide this folder'}</button>`:''}<button class="btn" data-close>Done</button></div>`);
     bindNotes(p);return;
   }
   const fileLine=`<div class="kv">${esc(o.p)} · ${fmt(o.sz)}</div>`;
-  open(`<h2>${esc(parseName(o).t||o.n)}</h2>${fileLine}${playBlock(o)}<p class="kv" id="lookNote">${getKey()?'Looking up…':'Add your TMDB key (More, then TMDB key) to see posters and details.'}</p>${notesBlock(o)}<div class="acts"><button class="btn" data-close>Done</button></div>`);
+  open(`<h2>${esc(parseName(o).t||o.n)}</h2>${fileLine}${markBlock(o)}${playBlock(o)}<p class="kv" id="lookNote">${getKey()?'Looking up…':'Add your TMDB key (More, then TMDB key) to see posters and details.'}</p>${notesBlock(o)}<div class="acts"><button class="btn" data-close>Done</button></div>`);
   bindNotes(p);
   if(!getKey())return;
   let m;try{m=await lookup(o)}catch(e){m=null}
@@ -721,6 +758,7 @@ async function detail(p){
   ${dir?`<div class="kv">${m.kind==='tv'?'Created by':'Directed by'} ${esc(dir)}</div>`:''}
   ${d.tagline?`<p style="font-style:italic;margin:8px 0 0">${esc(d.tagline)}</p>`:''}
   </div></div>
+  ${markBlock(o)}
   <p>${esc(d.overview||m.ov)}</p>
   ${playBlock(o)}
   ${cast.length?`<h3>Cast</h3><div class="cast">${cast.map(c=>`<div>${c.profile_path?`<img alt="" loading="lazy" src="${IMG}w185${esc(c.profile_path)}">`:'<span class="ph"></span>'}<b>${esc(c.name)}</b><br>${esc(c.character||'')}</div>`).join('')}</div>`:''}
@@ -792,6 +830,8 @@ function helpPanel(){
   <p class="kv phoneonly">New movies show up here after you sync the drive on your Mac.</p>
   <h3>Notes, tags and names</h3>
   <p style="margin:0">Tap and hold any file or folder (right-click on a computer). Add notes or tags, or give it a nicer name for this catalog. The file on the drive keeps its real name. Search a tag with #, like #watched.</p>
+  <h3>Stars and watch list</h3>
+  <p style="margin:0">Open a movie to give it 1 to 5 stars (tap the same star again to clear) and mark it Watched or Want to watch. The buttons under the search show just your Watched, Want to watch or Rated movies.</p>
   <h3>Hide folders</h3>
   <p style="margin:0">Tap and hold a folder and choose <b>Hide this folder</b>. Bring it back from More, then Hidden folders.</p>
   <div class="deskonly"><h3>Play a movie</h3>
@@ -815,6 +855,8 @@ $('sheet').addEventListener('click',e=>{
   if(b.dataset.go!==undefined){cwd=b.dataset.go;q='';$('q').value='';chip='all';limit=300;close();render();scrollTo(0,0)}
   else if(b.dataset.ex!==undefined){const p=b.dataset.ex;setEx(isEx(p)?excluded.filter(x=>x!==p):[...excluded.filter(x=>!under(x,p)),p]);close()}
   else if(b.dataset.unex!==undefined){setEx(excluded.filter(x=>x!==b.dataset.unex)).then(exPanel)}
+  else if(b.dataset.star){const p=$('sheet').dataset.cur;const v=+b.dataset.star;const cur=(notes[p]||{}).stars||0;setMark(p,{stars:cur===v?0:v});refreshMarks(p)}
+  else if(b.dataset.st){const p=$('sheet').dataset.cur;const cur=(notes[p]||{}).status;setMark(p,{status:cur===b.dataset.st?'':b.dataset.st});refreshMarks(p)}
   else if(b.dataset.play!==undefined)playFile(M.get(b.dataset.play));
   else if(b.dataset.fix!==undefined)fixPanel(b.dataset.fix);
   else if(b.dataset.fk){$('sheet').dataset.fk=b.dataset.fk;$('sheet').querySelectorAll('[data-fk]').forEach(x=>x.setAttribute('aria-pressed',x===b));doFixSearch()}
