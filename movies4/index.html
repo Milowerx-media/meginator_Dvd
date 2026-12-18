@@ -531,6 +531,7 @@ function exPanel(){
 }
 function menu(){
   open(`<h2>More</h2><div class="acts" style="flex-direction:column;align-items:stretch">
+  <button class="btn p" id="mHelp">How to use this app</button>
   <button class="btn" id="mEx">Hidden folders (${excluded.length})</button>
   <button class="btn" id="mDbx">Dropbox sync${dbxOn()?' (on)':''}</button>
   <button class="btn" id="mKey">TMDB key</button>
@@ -538,6 +539,32 @@ function menu(){
   <button class="btn" id="mLoad">Load a catalog or backup file</button>
   <button class="btn" data-close>Close</button></div>
   <p class="kv">A backup holds your catalog, notes, tags, names, hidden folders and movie fixes. Load it on another device (send it to your phone with AirDrop) to carry everything over.</p>`);
+}
+
+function helpPanel(){
+  open(`<h2>How to use this app</h2>
+  <h3>Added new movies to the drive?</h3>
+  <ol style="padding-left:20px;margin:0;display:grid;gap:6px">
+   <li>Plug Movies 4 into your Mac.</li>
+   <li>Open this app on the Mac and tap <b>Sync a folder</b>, then <b>Choose folder</b>.</li>
+   <li>Pick the folder you added movies to, like NEW or The 20s. Picking one folder is much faster than the whole drive.</li>
+   <li>Allow the browser to read the folder if it asks. Nothing on the drive is changed.</li>
+   <li>Done. With Dropbox sync on, your phone gets the update within a minute, or as soon as you reopen the app there.</li>
+  </ol>
+  <p class="kv">Added movies to several folders? Sync each one, or pick the whole drive and give it a few minutes.</p>
+  <h3>Renamed or moved files?</h3>
+  <p style="margin:0">Sync the folder they're in. Notes, tags and names stay with renamed files as long as the file size didn't change.</p>
+  <h3>Notes, tags and names</h3>
+  <p style="margin:0">Tap and hold any file or folder (right-click on a computer). Add notes or tags, or give it a nicer name for this catalog. The file on the drive keeps its real name. Search a tag with #, like #watched.</p>
+  <h3>Hide folders</h3>
+  <p style="margin:0">Tap and hold a folder and choose <b>Hide this folder</b>. Bring it back from More, then Hidden folders.</p>
+  <h3>Wrong poster?</h3>
+  <p style="margin:0">Open the movie, tap <b>Wrong movie?</b> and pick the right one.</p>
+  <h3>Keeping phone and Mac in step</h3>
+  <p style="margin:0">Turn on <b>Dropbox sync</b> (in More) on each device once. After that everything follows you. Each device also needs your TMDB key once for posters.</p>
+  <h3>Getting new features</h3>
+  <p style="margin:0">When Claude adds something, reload this page. On a Mac, Command + Shift + R makes sure you get the newest version.</p>
+  <div class="acts"><button class="btn" data-close>Got it</button></div>`);
 }
 async function setEx(list){excluded=list;await kset('excluded',excluded);totals();render()}
 
@@ -551,6 +578,7 @@ $('sheet').addEventListener('click',e=>{
   else if(b.dataset.pick){const p=$('sheet').dataset.fp;fixes[p]={kind:$('sheet').dataset.fk,id:+b.dataset.pick};kset('fixes',fixes);render();detail(p)}
   else if(b.dataset.root!==undefined)finishSync(b.dataset.root);
   else if(b.id==='mEx')exPanel();
+  else if(b.id==='mHelp')helpPanel();
   else if(b.id==='mKey')keyPanel();
   else if(b.id==='mDbx')dbxPanel();
   else if(b.id==='dbxGo')dbxConnect();
@@ -768,6 +796,7 @@ function dbxPanel(){
     return;
   }
   build();render();
+  if(!ls('movies4.helpSeen')){ls('movies4.helpSeen','1');setTimeout(helpPanel,600)}
   if(dbxOn())setInterval(()=>{if(document.visibilityState==='visible')dbxPull()},60000);
 })();
 }
