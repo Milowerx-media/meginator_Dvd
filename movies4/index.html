@@ -93,7 +93,7 @@ footer{font-size:12px;color:var(--mut);text-align:center;padding:20px 16px 40px}
 <div id="view"></div>
 <button class="more" id="more" hidden>Show more</button>
 </main>
-<footer>Posters and movie details from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. Tidbits from <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA). Your catalog, notes and hidden folders are saved in this browser only.</footer>
+<footer>Posters and movie details from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB. Tidbits from <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA). Your catalog, notes and hidden folders are saved in this browser, and in your Dropbox if you turn on Dropbox sync.</footer>
 <div class="ov" id="ov" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <input type="file" id="pick" webkitdirectory multiple hidden>
 <input type="file" id="loadFile" accept=".json,application/json" hidden>
@@ -114,7 +114,8 @@ const IMG='https://image.tmdb.org/t/p/';
 let idb;
 const idbOpen=()=>new Promise((res,rej)=>{const r=indexedDB.open('movies4',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const kget=k=>new Promise(res=>{try{const r=idb.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>res(undefined)}catch(e){res(undefined)}});
-const kset=(k,v)=>new Promise(res=>{try{const t=idb.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>res(false)}catch(e){res(false)}});
+const kset=(k,v)=>{const pr=kset0(k,v);if(!applying){if(['notes','names','fixes','excluded'].includes(k))dbxQueue('notes');if(['base','syncs'].includes(k))dbxQueue('catalog')}return pr};
+const kset0=(k,v)=>new Promise(res=>{try{const t=idb.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res(true);t.onerror=()=>res(false)}catch(e){res(false)}});
 const LSK='dvdshelf.tmdbkey';
 const getKey=()=>{try{return(localStorage.getItem(LSK)||'').trim()}catch(e){return''}};
 
@@ -464,6 +465,7 @@ function exPanel(){
 function menu(){
   open(`<h2>More</h2><div class="acts" style="flex-direction:column;align-items:stretch">
   <button class="btn" id="mEx">Hidden folders (${excluded.length})</button>
+  <button class="btn" id="mDbx">Dropbox sync${dbxOn()?' (on)':''}</button>
   <button class="btn" id="mKey">TMDB key</button>
   <button class="btn" id="mBackup">Download a backup</button>
   <button class="btn" id="mLoad">Load a catalog or backup file</button>
@@ -483,6 +485,10 @@ $('sheet').addEventListener('click',e=>{
   else if(b.dataset.root!==undefined)finishSync(b.dataset.root);
   else if(b.id==='mEx')exPanel();
   else if(b.id==='mKey')keyPanel();
+  else if(b.id==='mDbx')dbxPanel();
+  else if(b.id==='dbxGo')dbxConnect();
+  else if(b.id==='dbxNow'){setDbxBadge('Checking…');dbxPull()}
+  else if(b.id==='dbxOff'){ls('movies4.dbxrefresh',null);tok=null;dbxStatus='Disconnected. Your data stays on this device and in Dropbox.';dbxPanel()}
   else if(b.id==='mBackup')backup();
   else if(b.id==='mLoad'||b.id==='startLoad')$('loadFile').click();
   else if(b.id==='choose')$('pick').click();
@@ -490,10 +496,12 @@ $('sheet').addEventListener('click',e=>{
 $('sheet').addEventListener('submit',e=>{
   e.preventDefault();
   if(e.target.id==='fixForm')doFixSearch();
+  if(e.target.id==='dbxKeyForm'){ls('movies4.dbxkey',$('dbxKeyIn').value.trim());dbxStatus='Key saved. Now tap Connect Dropbox.';dbxPanel()}
   if(e.target.id==='keyForm'){const k=$('keyIn').value.trim();if(!k)return;try{localStorage.setItem(LSK,k)}catch(x){}keyProblem='';$('keyNote').textContent='Saved.';render()}
 });
 $('view').addEventListener('click',e=>{
   if(e.target.id==='startLoad'){$('loadFile').click();return}
+  if(e.target.id==='startDbx'){dbxPanel();return}
   const b=e.target.closest('button[data-p]');if(!b)return;const o=M.get(b.dataset.p);
   if(o.t==='d'&&!(q||chip!=='all')){cwd=o.p;limit=300;render();scrollTo(0,0)}else if(o.t==='d')detail(o.p);else detail(o.p);
 });
@@ -573,6 +581,101 @@ async function finishSync(root){
   open(`<h2>Synced</h2><p class="kv">${items.length.toLocaleString()} items updated in ${esc(root||'Movies 4')}.${moved?` Kept notes on ${moved} renamed or moved file${moved>1?'s':''}.`:''}${ok?'':' Saving failed, so this sync will be gone after a reload.'}</p><div class="acts"><button class="btn" data-close>Done</button></div>`);
 }
 
+
+/* ---------- Dropbox sync ---------- */
+const DBX_APP_KEY='';
+let applying=false;
+const dbxKey=()=>DBX_APP_KEY||(()=>{try{return localStorage.getItem('movies4.dbxkey')||''}catch(e){return''}})();
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}};
+const redirectURI=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+let dbxStatus='';
+async function dbxConnect(){
+  const key=dbxKey();if(!key){dbxStatus='Add the Dropbox app key first.';dbxPanel();return}
+  const v=b64u(crypto.getRandomValues(new Uint8Array(48)));
+  const c=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+  ls('movies4.dbxverifier',v);
+  const u=new URL('https://www.dropbox.com/oauth2/authorize');
+  for(const[k,val]of Object.entries({client_id:key,response_type:'code',code_challenge:c,code_challenge_method:'S256',redirect_uri:redirectURI(),token_access_type:'offline'}))u.searchParams.set(k,val);
+  location.href=u.toString();
+}
+async function dbxFinishAuth(){
+  const sp=new URLSearchParams(location.search);const code=sp.get('code');
+  if(!code)return false;
+  history.replaceState(null,'',redirectURI());
+  const body=new URLSearchParams({code,grant_type:'authorization_code',code_verifier:ls('movies4.dbxverifier')||'',client_id:dbxKey(),redirect_uri:redirectURI()});
+  try{
+    const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body});
+    const j=await r.json();if(!j.refresh_token)throw 0;
+    ls('movies4.dbxrefresh',j.refresh_token);ls('movies4.dbxverifier',null);tok={t:j.access_token,exp:Date.now()+(j.expires_in-60)*1000};
+    return true;
+  }catch(e){dbxStatus='Dropbox sign-in did not finish. Try Connect again.';return false}
+}
+let tok=null;
+const dbxOn=()=>!!ls('movies4.dbxrefresh');
+async function token(){
+  if(tok&&Date.now()<tok.exp)return tok.t;
+  const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({grant_type:'refresh_token',refresh_token:ls('movies4.dbxrefresh'),client_id:dbxKey()})});
+  if(!r.ok){if(r.status===400||r.status===401){ls('movies4.dbxrefresh',null);dbxStatus='Dropbox disconnected. Connect again.'}throw new Error('token')}
+  const j=await r.json();tok={t:j.access_token,exp:Date.now()+(j.expires_in-60)*1000};return tok.t;
+}
+async function dbxMeta(path){
+  const r=await fetch('https://api.dropboxapi.com/2/files/get_metadata',{method:'POST',headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json'},body:JSON.stringify({path})});
+  if(r.status===409)return null;if(!r.ok)throw new Error('meta '+r.status);return r.json();
+}
+async function dbxGet(path){
+  const r=await fetch('https://content.dropboxapi.com/2/files/download',{method:'POST',headers:{Authorization:'Bearer '+await token(),'Dropbox-API-Arg':JSON.stringify({path})}});
+  if(!r.ok)throw new Error('get '+r.status);return r.json();
+}
+async function dbxPut(path,obj){
+  const r=await fetch('https://content.dropboxapi.com/2/files/upload',{method:'POST',headers:{Authorization:'Bearer '+await token(),'Dropbox-API-Arg':JSON.stringify({path,mode:'overwrite',mute:true}),'Content-Type':'application/octet-stream'},body:JSON.stringify(obj)});
+  if(!r.ok)throw new Error('put '+r.status);const j=await r.json();ls('movies4.rev'+path,j.rev);return j;
+}
+const notesObj=()=>({notes,names,fixes,excluded});
+const catObj=()=>({app:'movies4',drive:'MOVIES 4',scanned:base_date,items:base,syncs});
+const pend={};let pt={};
+function dbxQueue(which){
+  if(!dbxOn())return;pend[which]=1;clearTimeout(pt[which]);
+  pt[which]=setTimeout(async()=>{
+    delete pend[which];
+    try{await dbxPut(which==='notes'?'/notes.json':'/catalog.json',which==='notes'?notesObj():catObj());setDbxBadge('Saved to Dropbox')}
+    catch(e){setDbxBadge('Dropbox save failed. Will retry.');pend[which]=1;setTimeout(()=>dbxQueue(which),15000)}
+  },which==='notes'?1500:500);
+}
+async function applyNotes(j){applying=true;notes=j.notes||{};names=j.names||{};fixes=j.fixes||{};excluded=j.excluded||[];await kset('notes',notes);await kset('names',names);await kset('fixes',fixes);await kset('excluded',excluded);applying=false}
+async function applyCat(j){applying=true;base=j.items||[];base_date=j.scanned||'';syncs=j.syncs||{};await kset('base',{items:base,scanned:base_date});await kset('syncs',syncs);applying=false}
+let pulling=false;
+async function dbxPull(first){
+  if(!dbxOn()||pulling)return;pulling=true;let changed=false;
+  try{
+    for(const [path,apply,local] of [['/catalog.json',applyCat,()=>base.length?catObj():null],['/notes.json',applyNotes,notesObj]]){
+      const m=await dbxMeta(path);
+      if(!m){const l=local();if(l)await dbxPut(path,l);continue}
+      if(m.rev===ls('movies4.rev'+path))continue;
+      if(pend[path==='/notes.json'?'notes':'catalog'])continue;
+      if(first&&path==='/notes.json'){const j=await dbxGet(path);const mine=notesObj();
+        j.notes={...mine.notes,...(j.notes||{})};j.names={...mine.names,...(j.names||{})};j.fixes={...mine.fixes,...(j.fixes||{})};j.excluded=[...new Set([...(j.excluded||[]),...mine.excluded])];
+        await applyNotes(j);await dbxPut(path,notesObj());changed=true;continue}
+      setDbxBadge('Loading from Dropbox…');
+      await apply(await dbxGet(path));ls('movies4.rev'+path,m.rev);changed=true;
+    }
+    setDbxBadge('Up to date with Dropbox');
+  }catch(e){setDbxBadge('Could not reach Dropbox')}
+  pulling=false;
+  if(changed){build();render()}
+}
+function setDbxBadge(t){dbxStatus=t;const el=$('dbxBadge');if(el)el.textContent=t}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')dbxPull()});
+function dbxPanel(){
+  const on=dbxOn();
+  open(`<h2>Dropbox sync</h2>
+  <p class="kv">Keeps one copy of your catalog, notes, names, hidden folders and syncs in your Dropbox, so your Mac and phone always match. The files go in Dropbox, in Apps, in the folder for the app you made.</p>
+  ${DBX_APP_KEY?'':`<label for="dbxKeyIn">Dropbox app key</label><form id="dbxKeyForm" style="display:flex;gap:8px"><input id="dbxKeyIn" type="text" autocomplete="off" value="${esc(dbxKey())}" placeholder="Paste the App key"><button class="btn">Save</button></form>`}
+  <p class="kv" id="dbxBadge">${esc(dbxStatus||(on?'Connected':'Not connected'))}</p>
+  <div class="acts">${on?`<button class="btn p" id="dbxNow">Sync now</button><button class="btn w" id="dbxOff">Disconnect</button>`:`<button class="btn p" id="dbxGo">Connect Dropbox</button>`}<button class="btn" data-close>Done</button></div>
+  ${on?'':`<p class="kv">Connect on each device once: your Mac, your phone, and any other browser you use.</p>`}`);
+}
+
 /* ---------- start ---------- */
 (async()=>{
   try{grid=localStorage.getItem('movies4.grid')==='1'}catch(e){}
@@ -580,15 +683,18 @@ async function finishSync(root){
   const b=await kget('base');
   syncs=(await kget('syncs'))||{};notes=(await kget('notes'))||{};excluded=(await kget('excluded'))||[];meta=(await kget('meta'))||{};fixes=(await kget('fixes'))||{};names=(await kget('names'))||{};
   if(b&&b.items){base=b.items;base_date=b.scanned||''}
+  const justAuthed=await dbxFinishAuth();
+  if(dbxOn()){await dbxPull(true);if(justAuthed)dbxPanel()}
   else{
     try{const r=await fetch('catalog.json');if(r.ok){const j=await r.json();base=j.items||[];base_date=j.scanned||''}}catch(e){}
   }
   if(!base.length){
     $('stats').innerHTML='<span>No catalog loaded on this device yet</span>';
-    $('view').innerHTML=`<div class="start"><h2>Load your Movies 4 catalog</h2><p class="kv">On your Mac it's in your Claude folder, in Movies 4 Catalog, named catalog.json. On your phone, load a backup you sent over with AirDrop. You only do this once per device.</p><button class="btn p" id="startLoad">Choose the file</button></div>`;
+    $('view').innerHTML=`<div class="start"><h2>Load your Movies 4 catalog</h2><p class="kv">On your Mac it's in your Claude folder, in Movies 4 Catalog, named catalog.json. On your phone, load a backup you sent over with AirDrop. You only do this once. If you've turned on Dropbox sync on another device, connect Dropbox here instead.</p><div class="acts" style="justify-content:center"><button class="btn p" id="startLoad">Choose the file</button><button class="btn" id="startDbx">Connect Dropbox</button></div></div>`;
     return;
   }
   build();render();
+  if(dbxOn())setInterval(()=>{if(document.visibilityState==='visible')dbxPull()},60000);
 })();
 }
 </script>
