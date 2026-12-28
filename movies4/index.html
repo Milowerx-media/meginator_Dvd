@@ -136,6 +136,9 @@ html:not(.phone) .phoneonly{display:none}
 .badge.want{background:var(--acc)}
 .tstars{font-size:12px;color:#f2b01e;letter-spacing:1px}
 .grid .pc{position:relative}
+.folderline{margin:6px 0 4px}
+.folderline .btn{height:auto;min-height:40px;padding:8px 12px;text-align:start;font-weight:600;font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+.folderline .kv{margin-top:4px}
 footer{font-size:12px;color:var(--mut);text-align:center;padding:20px 16px 40px}
 </style>
 </head>
@@ -411,6 +414,20 @@ function gridHTML(o){
   const pc=m&&m.po?`<img alt="" loading="lazy" src="${IMG}w342${esc(m.po)}">`:esc(parseName(o).t||o.n);
   return`<button data-p="${esc(o.p)}"><div class="pc" ${m?'':`data-mp="${esc(o.p)}"`}>${pc}</div><div class="gt">${esc(m?m.t:parseName(o).t||o.n)}</div></button>`;
 }
+let sortBy='name';try{sortBy=localStorage.getItem('movies4.sort')||'name'}catch(e){}
+const yearOf=o=>{const m=isMovieFile(o)?meta[mkey(o)]:null;return +(m&&m.y||parseName(o).y||0)};
+function sortList(list,dirsFirst){
+  const byName=(a,b)=>dn(a).localeCompare(dn(b),undefined,{numeric:true});
+  const f={
+    name:byName,
+    folder:(a,b)=>a.par.localeCompare(b.par,undefined,{numeric:true})||byName(a,b),
+    year:(a,b)=>(yearOf(b)-yearOf(a))||byName(a,b),
+    rating:(a,b)=>(((notes[b.p]||{}).stars||0)-((notes[a.p]||{}).stars||0))||byName(a,b),
+    date:(a,b)=>(b.d||'').localeCompare(a.d||'')||byName(a,b),
+    size:(a,b)=>((b.t==='d'?b.tb:b.sz)-(a.t==='d'?a.tb:a.sz))||byName(a,b)
+  }[sortBy]||byName;
+  list.sort((a,b)=>(dirsFirst&&a.t!==b.t?(a.t==='d'?-1:1):0)||f(a,b));
+}
 function current(){
   const searching=q||chip!=='all';
   let list;
@@ -434,10 +451,10 @@ function current(){
       }
       list.push(o);
     }
-    if(chip==='rated')list.sort((a,b)=>(notes[b.p].stars-notes[a.p].stars)||dn(a).localeCompare(dn(b)));else list.sort((a,b)=>dn(a).localeCompare(dn(b)));
+    if(chip==='rated'&&sortBy==='name')list.sort((a,b)=>(notes[b.p].stars-notes[a.p].stars)||dn(a).localeCompare(dn(b)));else sortList(list,false);
   }else{
     list=(KIDS.get(cwd)||[]).map(p=>M.get(p)).filter(o=>!hid(o));
-    list.sort((a,b)=>(a.t===b.t?0:a.t==='d'?-1:1)||dn(a).localeCompare(dn(b),undefined,{numeric:true}));
+    sortList(list,true);
   }
   return{searching,list};
 }
@@ -514,11 +531,12 @@ try{tile=+localStorage.getItem('movies4.tile')||110}catch(e){}
 const setTile=v=>{tile=Math.max(70,Math.min(260,Math.round(v)));document.documentElement.style.setProperty('--tile',tile+'px');const r=$('tileR');if(r)r.value=tile};
 setTile(tile);
 function paintTools(){
-  $('tools').innerHTML=`<div class="seg" role="group" aria-label="View"><button data-vm="list" aria-pressed="${!grid}">List</button><button data-vm="icons" aria-pressed="${grid}">Icons</button></div>${grid?`<label class="kv" for="tileR">Size</label><input id="tileR" type="range" min="70" max="260" value="${tile}"><span class="kv">Pinch to resize on a phone</span>`:''}`;
+  const so=[['name','Name'],['folder','Folder'],['year','Year (newest)'],['rating','My rating'],['date','Date added'],['size','Size']];
+  $('tools').innerHTML=`<label class="kv" for="sortSel">Sort</label><select id="sortSel" style="height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:15px">${so.map(([k,l])=>`<option value="${k}" ${sortBy===k?'selected':''}>${l}</option>`).join('')}</select><div class="seg" role="group" aria-label="View"><button data-vm="list" aria-pressed="${!grid}">List</button><button data-vm="icons" aria-pressed="${grid}">Icons</button></div>${grid?`<label class="kv" for="tileR">Size</label><input id="tileR" type="range" min="70" max="260" value="${tile}"><span class="kv">Pinch to resize on a phone</span>`:''}`;
 }
 $('tools').addEventListener('click',e=>{const b=e.target.closest('[data-vm]');if(!b)return;grid=b.dataset.vm==='icons';try{localStorage.setItem('movies4.grid',grid?'1':'')}catch(x){}render()});
 $('tools').addEventListener('input',e=>{if(e.target.id==='tileR')setTile(+e.target.value)});
-$('tools').addEventListener('change',e=>{if(e.target.id==='tileR')try{localStorage.setItem('movies4.tile',tile)}catch(x){}});
+$('tools').addEventListener('change',e=>{if(e.target.id==='sortSel'){sortBy=e.target.value;try{localStorage.setItem('movies4.sort',sortBy)}catch(x){}limit=300;render();return}if(e.target.id==='tileR')try{localStorage.setItem('movies4.tile',tile)}catch(x){}});
 // pinch to resize
 let pinch=null;
 const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
@@ -729,13 +747,14 @@ async function detail(p){
   const o=M.get(p);if(!o)return;
   $('sheet').dataset.cur=p;
   if(!isMovieFile(o)){
-    open(`<h2>${esc(o.n)}</h2><div class="kv">${esc(o.p)}</div>
+    open(`<h2>${esc(dn(o))}</h2><div class="folderline"><button class="btn" data-go="${esc(o.par)}">📁 ${o.par?o.par.split('/').map(esc).join(' › '):'Top of the drive'}</button></div>
     <div class="kv">${o.t==='d'?(o.c<0?'Not fully scanned':o.fc.toLocaleString()+' files · '+fmt(o.tb)):fmt(o.sz)}${o.d?' · modified '+esc(o.d):''}</div>
     ${o.t==='d'?markBlock(o):''}${notesBlock(o)}
     <div class="acts">${o.t==='d'?`<button class="btn p" data-go="${esc(p)}">Open folder</button><button class="btn w" data-ex="${esc(p)}">${isEx(p)?'Show this folder':'Hide this folder'}</button>`:''}<button class="btn" data-close>Done</button></div>`);
     bindNotes(p);return;
   }
-  const fileLine=`<div class="kv">${esc(o.p)} · ${fmt(o.sz)}</div>`;
+  const crumb=o.par?o.par.split('/').map(esc).join(' › '):'Top of the drive';
+  const fileLine=`<div class="folderline"><button class="btn" data-go="${esc(o.par)}">📁 ${crumb}</button><div class="kv">File: ${esc(o.n)} · ${fmt(o.sz)}</div></div>`;
   open(`<h2>${esc(parseName(o).t||o.n)}</h2>${fileLine}${markBlock(o)}${playBlock(o)}<p class="kv" id="lookNote">${getKey()?'Looking up…':'Add your TMDB key (More, then TMDB key) to see posters and details.'}</p>${notesBlock(o)}<div class="acts"><button class="btn" data-close>Done</button></div>`);
   bindNotes(p);
   if(!getKey())return;
@@ -832,6 +851,8 @@ function helpPanel(){
   <p style="margin:0">Tap and hold any file or folder (right-click on a computer). Add notes or tags, or give it a nicer name for this catalog. The file on the drive keeps its real name. Search a tag with #, like #watched.</p>
   <h3>Stars and watch list</h3>
   <p style="margin:0">Open a movie to give it 1 to 5 stars (tap the same star again to clear) and mark it Watched or Want to watch. The buttons under the search show just your Watched, Want to watch or Rated movies.</p>
+  <h3>Sorting and finding a movie's folder</h3>
+  <p style="margin:0">Use Sort above the list to order by name, folder, year, your rating, date added or size. Tip: tap Movies &amp; TV, then sort by Folder to see every movie grouped by where it lives. When you open a movie, the folder button at the top shows where it is; tap it to go there.</p>
   <h3>Hide folders</h3>
   <p style="margin:0">Tap and hold a folder and choose <b>Hide this folder</b>. Bring it back from More, then Hidden folders.</p>
   <div class="deskonly"><h3>Play a movie</h3>
